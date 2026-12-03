@@ -12,7 +12,7 @@ const port = Number(process.env.PORT || 3000);
 const hour = 60 * 60 * 1000;
 const retention = 30 * 24 * hour;
 const historyPath = process.env.YOUTUBE_HISTORY_FILE || join(__dirname, 'trailer-history.json');
-const page = readFileSync(join(__dirname, 'index.html'));
+const page = readFileSync(join(__dirname, 'index.html'), 'utf8');
 
 const trailers = [
   { id: 'QdBZY2fkU-0', title: 'Trailer 1' },
@@ -153,6 +153,12 @@ function sendJson(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
+function pageWithData(data) {
+  const tag = '<script id="tracker-data" type="application/json">';
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return page.replace(tag + '</script>', () => tag + json + '</script>');
+}
+
 async function handleRequest(request, response) {
   if (request.method !== 'GET') {
     response.writeHead(405, { Allow: 'GET' }).end();
@@ -161,7 +167,7 @@ async function handleRequest(request, response) {
   const path = request.url.split('?')[0];
   if (path === '/' || path === '/index.html') {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    response.end(page);
+    response.end(pageWithData({ endpoint: '/api/trailers' }));
   } else if (path === '/trailers.json' || path === '/api/trailers') {
     try {
       const data = await getStats();
@@ -179,9 +185,8 @@ async function buildPages() {
   if (data.error || data.warning) throw new Error(data.error || data.warning);
   const output = join(__dirname, 'docs');
   await mkdir(output, { recursive: true });
-  await writeFile(join(output, 'index.html'), page);
-  await writeFile(join(output, 'trailers.json'), JSON.stringify(data, null, 2) + '\n');
-  console.log('GitHub Pages files are ready in docs. Rebuild to refresh the published snapshot.');
+  await writeFile(join(output, 'index.html'), pageWithData({ snapshot: data }));
+  console.log('docs/index.html is ready for GitHub Pages. Rebuild to refresh the published snapshot.');
 }
 
 if (require.main === module && process.argv.includes('--build')) {

@@ -121,7 +121,9 @@
     </article>
   </template>
 
+  <script id="tracker-data" type="application/json"></script>
   <script>
+    const pageData = JSON.parse(document.querySelector('#tracker-data').textContent || '{}');
     const statusMessage = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
     const period = document.querySelector('#period');
@@ -253,10 +255,7 @@
     async function loadStats() {
       refresh.disabled = true;
       try {
-        if (location.protocol === 'file:') {
-          throw new Error('Start the server with node server.js and open http://127.0.0.1:3000.');
-        }
-        const response = await fetch('./trailers.json', { cache: 'no-store' });
+        const response = await fetch(pageData.endpoint, { cache: 'no-store' });
         if (!response.headers.get('content-type')?.includes('application/json')) {
           throw new Error('Could not load the data. Start the Node server or rebuild the static site.');
         }
@@ -271,11 +270,19 @@
     }
 
     period.addEventListener('change', renderHistory);
-    refresh.addEventListener('click', loadStats);
-    loadStats();
-    setInterval(() => {
-      if (!refresh.disabled) loadStats();
-    }, hour);
+    refresh.hidden = !pageData.endpoint;
+    if (pageData.endpoint) {
+      refresh.addEventListener('click', loadStats);
+      loadStats();
+      setInterval(() => {
+        if (!refresh.disabled) loadStats();
+      }, hour);
+    } else if (pageData.snapshot) {
+      stats = pageData.snapshot;
+      render();
+    } else {
+      render('For a local preview, run node server.js and open http://localhost:3000. For GitHub Pages, run node server.js --build and publish docs/index.html.');
+    }
   </script>
 </body>
 </html>
