@@ -1,18 +1,11 @@
-<<<<<<< HEAD
-//API KEY = AIzaSyD6MI6H8_gGYNzD0rGbtZIr2pR6GI3AS5I
-=======
->>>>>>> 5ae97a7d0fbf41c80dd58348bb15fe468e205c20
 const http = require('node:http');
 const { readFileSync } = require('node:fs');
+const { mkdir, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
-<<<<<<< HEAD
 // Paste your YouTube Data API key here for local use.
 const localApiKey = 'AIzaSyD6MI6H8_gGYNzD0rGbtZIr2pR6GI3AS5I';
 const apiKey = localApiKey.trim() || process.env.YOUTUBE_API_KEY?.trim();
-=======
-const apiKey = process.env.YOUTUBE_API_KEY?.trim();
->>>>>>> 5ae97a7d0fbf41c80dd58348bb15fe468e205c20
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3000);
 const refreshInterval = 60 * 60 * 1000;
@@ -32,13 +25,10 @@ let snapshot;
 let pendingUpdate;
 
 async function fetchYouTubeStats() {
-<<<<<<< HEAD
   if (!apiKey) {
     throw new Error('Set localApiKey in server.js before building.');
   }
 
-=======
->>>>>>> 5ae97a7d0fbf41c80dd58348bb15fe468e205c20
   const url = new URL('https://www.googleapis.com/youtube/v3/videos');
   url.search = new URLSearchParams({
     part: 'snippet,statistics,contentDetails',
@@ -46,10 +36,15 @@ async function fetchYouTubeStats() {
     key: apiKey,
   });
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => {
+    throw new Error('The tracker could not reach YouTube. Check your internet connection and try again.');
+  });
   if (!response.ok) {
     console.error(`YouTube Data API returned HTTP ${response.status}.`);
-    throw new Error('YouTube request failed');
+    if (response.status === 400 || response.status === 403) {
+      throw new Error('YouTube rejected the request. Check the API key, API access, and quota in Google Cloud.');
+    }
+    throw new Error('YouTube could not provide video stats. Try again shortly.');
   }
 
   const { items } = await response.json();
@@ -128,12 +123,12 @@ async function handleRequest(request, response) {
   if (request.url === '/trailers.json' || request.url === '/api/trailers') {
     try {
       sendJson(response, 200, await getStats());
-    } catch {
+    } catch (error) {
       if (snapshot && Date.now() - snapshot.updatedAt < 24 * refreshInterval) {
         sendJson(response, 200, { ...snapshot, stale: true });
       } else {
         sendJson(response, 502, {
-          error: 'Could not load YouTube stats. Check your API key and quota, then try again.',
+          error: error instanceof SyntaxError ? 'YouTube returned an unreadable response.' : error.message,
         });
       }
     }
@@ -143,14 +138,24 @@ async function handleRequest(request, response) {
   response.writeHead(404).end('Page not found');
 }
 
-if (require.main === module) {
+async function buildPages() {
+  const data = await fetchYouTubeStats();
+  const output = join(__dirname, 'dist');
+  await mkdir(output, { recursive: true });
+  await writeFile(join(output, 'index.html'), page);
+  await writeFile(join(output, 'trailers.json'), JSON.stringify(data, null, 2) + '\n');
+  console.log('GitHub Pages files are ready in dist.');
+}
+
+if (require.main === module && process.argv.includes('--build')) {
+  buildPages().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+} else if (require.main === module) {
   http.createServer(handleRequest).listen(port, host, () => {
     console.log(`GTA VI Trailer Tracker · http://${host}:${port}`);
-<<<<<<< HEAD
     if (!apiKey) console.log('Demo mode. Set localApiKey in server.js for live counts.');
-=======
-    if (!apiKey) console.log('Demo mode. Set YOUTUBE_API_KEY before starting for live counts.');
->>>>>>> 5ae97a7d0fbf41c80dd58348bb15fe468e205c20
   });
 }
 

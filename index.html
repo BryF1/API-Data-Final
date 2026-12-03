@@ -104,9 +104,15 @@
     async function loadStats() {
       refresh.disabled = true;
       try {
+        if (location.protocol === 'file:') {
+          throw new Error('Start the tracker with node server.js, then open http://localhost:3000.');
+        }
         const response = await fetch('./trailers.json', { cache: 'no-store' });
+        if (response.status === 404) {
+          throw new Error('The data file is missing. On GitHub Pages, publish trailers.json alongside index.html.');
+        }
         if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error('Could not load the video stats.');
+          throw new Error('Could not load the video stats. For a local preview, open http://localhost:3000.');
         }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
