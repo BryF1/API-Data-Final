@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTA VI Trailer Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f6f4; color: #202124; font: 1rem/1.5 system-ui, sans-serif; }
+    main { width: min(1040px, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; }
+    header > p { margin: .5rem 0 1.5rem; color: #51545a; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
+    .toolbar p { margin: 0; }
+    button { padding: .55rem .85rem; border: 1px solid #202124; border-radius: .35rem; background: #202124; color: white; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
+    article { min-width: 0; overflow: hidden; background: white; border: 1px solid #dbdcdf; border-radius: .5rem; }
+    .thumbnail { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #e6e6e3; }
+    .details { padding: 1rem; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    a { color: #24458a; text-underline-offset: .13em; }
+    .meta, footer { margin: .4rem 0; color: #51545a; font-size: .875rem; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin: .9rem 0 0; border-top: 1px solid #dbdcdf; padding-top: .75rem; }
+    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    footer { margin-top: 1.25rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>GTA VI Trailer Tracker</h1>
+      <p>YouTube stats for Rockstar Games’ official trailers and related videos.</p>
+    </header>
+    <div class="toolbar">
+      <p id="status" role="status">Loading video stats…</p>
+      <button id="refresh" type="button">Check for updates</button>
+    </div>
+    <section id="trailers" class="grid" aria-label="Tracked videos"></section>
+    <footer>Source: YouTube. Official dislike counts are only available to the video owner.</footer>
+  </main>
+
+  <template id="video-card">
+    <article>
+      <img class="thumbnail" alt="" loading="lazy" width="320" height="180">
+      <div class="details">
+        <h2><a></a></h2>
+        <p class="meta"></p>
+        <dl>
+          <dt>Views</dt><dd data-stat="views"></dd>
+          <dt>Likes</dt><dd data-stat="likes"></dd>
+          <dt>Comments</dt><dd data-stat="comments"></dd>
+          <dt>Dislikes</dt><dd>Owner only</dd>
+        </dl>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    const statusMessage = document.querySelector('#status');
+    const refresh = document.querySelector('#refresh');
+    const trailers = document.querySelector('#trailers');
+    const template = document.querySelector('#video-card');
+    const numberFormat = new Intl.NumberFormat();
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+    const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    let lastUpdatedAt;
+
+    function formatDuration(duration) {
+      const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration);
+      if (!parts) return '';
+      const [, hours, minutes = '0', seconds = '0'] = parts;
+      const clock = `${minutes}:${seconds.padStart(2, '0')}`;
+      return hours ? `${hours}:${clock.padStart(5, '0')}` : clock;
+    }
+
+    function renderVideo(video) {
+      const card = template.content.cloneNode(true);
+      const title = card.querySelector('h2 a');
+      title.textContent = video.title;
+      title.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+
+      const thumbnail = card.querySelector('img');
+      if (video.thumbnail) {
+        thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
+        thumbnail.src = video.thumbnail;
+      } else {
+        thumbnail.remove();
+      }
+
+      const meta = card.querySelector('.meta');
+      const published = video.publishedAt ? dateFormat.format(new Date(video.publishedAt)) : '';
+      meta.textContent = video.unavailable ? 'Video unavailable' :
+        [published, formatDuration(video.duration)].filter(Boolean).join(' · ');
+      meta.hidden = !meta.textContent;
+
+      for (const value of card.querySelectorAll('[data-stat]')) {
+        const count = video[value.dataset.stat];
+        value.textContent = count == null ? 'Unavailable' : numberFormat.format(BigInt(count));
+      }
+      return card;
+    }
+
+    async function loadStats() {
+      refresh.disabled = true;
+      try {
+        const response = await fetch('./trailers.json', { cache: 'no-store' });
+        if (!response.headers.get('content-type')?.includes('application/json')) {
+          throw new Error('Could not load the video stats.');
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+
+        trailers.replaceChildren(...data.videos.map(renderVideo));
+        lastUpdatedAt = data.updatedAt;
+        if (data.mode === 'demo') {
+          statusMessage.textContent = 'Demo mode · Sample counts';
+        } else {
+          const timestamp = timestampFormat.format(lastUpdatedAt);
+          statusMessage.textContent = data.stale ? `YouTube is unavailable · Last updated ${timestamp}` :
+            `Last updated ${timestamp}`;
+        }
+      } catch (error) {
+        if (lastUpdatedAt && Date.now() - lastUpdatedAt < 24 * 60 * 60 * 1000) {
+          statusMessage.textContent = `Update failed · Last updated ${timestampFormat.format(lastUpdatedAt)}`;
+        } else {
+          trailers.replaceChildren();
+          statusMessage.textContent = error.message || 'Could not load video stats.';
+        }
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    refresh.addEventListener('click', loadStats);
+    loadStats();
+    setInterval(() => {
+      if (!refresh.disabled) loadStats();
+    }, 60 * 60 * 1000);
+  </script>
+</body>
+</html>
