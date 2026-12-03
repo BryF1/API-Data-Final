@@ -102,7 +102,7 @@
 
     <footer>
       <p>Source: YouTube Data API. Official dislike counts for all periods are private to the video owner.</p>
-      <p>This tracker stores public video snapshots on the server for up to 30 days. It does not require a sign-in or collect account information. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+      <p>This tracker keeps up to 30 days of public video snapshots in this browser. It does not require a sign-in or collect account information. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
     </footer>
   </main>
 
@@ -121,9 +121,8 @@
     </article>
   </template>
 
-  <script id="tracker-data" type="application/json"></script>
+  <script src="./server.js"></script>
   <script>
-    const pageData = JSON.parse(document.querySelector('#tracker-data').textContent || '{}');
     const statusMessage = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
     const period = document.querySelector('#period');
@@ -213,12 +212,12 @@
       historyRows.replaceChildren();
       historyTable.hidden = grouped.size === 0;
       if (!grouped.size) {
-        historyNote.textContent = 'No snapshots available yet. Collection begins once the server connects to YouTube.';
+        historyNote.textContent = 'No snapshots available yet. Collection begins when this browser connects to YouTube.';
         return;
       }
 
       historyNote.textContent = 'Cumulative totals from the latest capture in each ' + interval.label +
-        '. Collection starts when the server is running and retains up to 30 days. Gaps represent periods without a capture.';
+        '. Captures are saved in this browser as you use the page. Gaps represent periods without a capture.';
 
       for (const [label, snapshot] of [...grouped].reverse()) {
         const row = historyRows.insertRow();
@@ -247,7 +246,7 @@
         const warning = message || stats.warning;
         statusMessage.textContent = (warning ? warning + ' Showing last available capture: ' : 'Latest capture: ') + timestamp;
       } else {
-        statusMessage.textContent = message || 'The saved capture has expired. Refresh the server data.';
+        statusMessage.textContent = message || 'No current YouTube statistics are available.';
       }
       renderHistory();
     }
@@ -255,13 +254,11 @@
     async function loadStats() {
       refresh.disabled = true;
       try {
-        const response = await fetch(pageData.endpoint, { cache: 'no-store' });
-        if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error('Could not load the data. Start the Node server or rebuild the static site.');
+        if (typeof trailerData === 'undefined') {
+          throw new Error('Could not load server.js. Publish it in the same folder as index.html.');
         }
-        const data = await response.json();
-        stats = data;
-        render(data.error);
+        stats = await trailerData.getStats();
+        render(stats.warning);
       } catch (error) {
         render(error.message || 'Could not load YouTube statistics.');
       } finally {
@@ -270,19 +267,11 @@
     }
 
     period.addEventListener('change', renderHistory);
-    refresh.hidden = !pageData.endpoint;
-    if (pageData.endpoint) {
-      refresh.addEventListener('click', loadStats);
-      loadStats();
-      setInterval(() => {
-        if (!refresh.disabled) loadStats();
-      }, hour);
-    } else if (pageData.snapshot) {
-      stats = pageData.snapshot;
-      render();
-    } else {
-      render('For a local preview, run node server.js and open http://localhost:3000. For GitHub Pages, run node server.js --build and publish docs/index.html.');
-    }
+    refresh.addEventListener('click', loadStats);
+    loadStats();
+    setInterval(() => {
+      if (!refresh.disabled && document.visibilityState === 'visible') loadStats();
+    }, hour);
   </script>
 </body>
 </html>
