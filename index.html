@@ -3,41 +3,107 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GTA VI Trailer Tracker</title>
+  <title>GTA VI Trailer Comparison</title>
   <style>
+    :root { color-scheme: dark; background: #151721; color: #f8f5fb; font: 1rem/1.5 system-ui, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #f6f6f4; color: #202124; font: 1rem/1.5 system-ui, sans-serif; }
-    main { width: min(1040px, calc(100% - 2rem)); margin: 3rem auto; }
-    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; }
-    header > p { margin: .5rem 0 1.5rem; color: #51545a; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
-    .toolbar p { margin: 0; }
-    button { padding: .55rem .85rem; border: 1px solid #202124; border-radius: .35rem; background: #202124; color: white; font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(62rem, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: 1.2rem; }
+    p { margin: .6rem 0; }
+    a { color: #ffcbdf; text-underline-offset: .2em; }
+    .muted, footer { color: #c5c4d2; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: 1.6rem; }
+    label { display: block; margin-bottom: .3rem; font-size: .875rem; font-weight: 650; }
+    select, button { min-height: 2.7rem; padding: .5rem .75rem; border: 1px solid #59586b; border-radius: .4rem; font: inherit; }
+    select { appearance: none; min-width: 14rem; padding-right: 2rem; color: inherit; background: #222432; }
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: ""; position: absolute; top: 1rem; right: .85rem; width: .45rem; height: .45rem;
+      border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+    button { background: #ffcbdf; color: #2b1521; font-weight: 650; cursor: pointer; }
     button:disabled { opacity: .65; cursor: wait; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
-    article { min-width: 0; overflow: hidden; background: white; border: 1px solid #dbdcdf; border-radius: .5rem; }
-    .thumbnail { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #e6e6e3; }
-    .details { padding: 1rem; }
-    h2 { margin: 0; font-size: 1.1rem; }
-    a { color: #24458a; text-underline-offset: .13em; }
-    .meta, footer { margin: .4rem 0; color: #51545a; font-size: .875rem; }
-    dl { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin: .9rem 0 0; border-top: 1px solid #dbdcdf; padding-top: .75rem; }
-    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-    footer { margin-top: 1.25rem; }
+    :focus-visible { outline: 2px solid #ffcbdf; outline-offset: 3px; }
+    #status { min-height: 1.5em; margin: .85rem 0 1rem; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    article, .table-wrap { background: #222432; border: 1px solid #434455; border-radius: .65rem; overflow: hidden; }
+    .thumbnail { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+    .details { padding: 1.05rem; }
+    .meta { margin: .3rem 0 0; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: .45rem 1rem; margin: .85rem 0 0; padding-top: .8rem; border-top: 1px solid #434455; }
+    dd { margin: 0; text-align: right; font-weight: 650; }
+    dd, td { font-variant-numeric: tabular-nums; }
+    #history { margin-top: 1.6rem; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; white-space: nowrap; }
+    th, td { padding: .55rem .75rem; border-bottom: 1px solid #434455; }
+    th[scope=row], th[rowspan] { text-align: left; }
+    th[scope=colgroup] { text-align: center; }
+    th[scope=colgroup], .group-start { border-left: 1px solid #434455; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    footer { margin-top: 1.4rem; font-size: .875rem; }
+    @media (max-width: 39rem) {
+      main { margin: 2rem auto; }
+      .cards { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>GTA VI Trailer Tracker</h1>
-      <p>YouTube stats for Rockstar Games’ official trailers and related videos.</p>
+      <h1>GTA VI Trailer Comparison</h1>
+      <p class="muted">Compare Rockstar Games’ Trailer 1 and Launch Trailer on YouTube.</p>
     </header>
+
     <div class="toolbar">
-      <p id="status" role="status">Loading video stats…</p>
+      <div>
+        <label for="period">Comparison period</label>
+        <div class="select-wrap">
+          <select id="period" aria-controls="history">
+            <option value="lifetime">Release date to current day</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+      </div>
       <button id="refresh" type="button">Check for updates</button>
     </div>
-    <section id="trailers" class="grid" aria-label="Tracked videos"></section>
-    <footer>Source: YouTube. Official dislike counts are only available to the video owner.</footer>
+
+    <p id="status" class="muted" role="status">Loading YouTube statistics…</p>
+    <section id="trailers" class="cards" aria-label="Trailer totals"></section>
+
+    <section id="history" aria-labelledby="history-title" hidden>
+      <h2 id="history-title"></h2>
+      <p id="history-note" class="muted"></p>
+      <div id="history-table" class="table-wrap" tabindex="0" role="region" aria-labelledby="history-title" hidden>
+        <table aria-describedby="history-note">
+          <colgroup span="2"></colgroup>
+          <colgroup span="2"></colgroup>
+          <colgroup span="2"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col" rowspan="2">Period (UTC)</th>
+              <th scope="col" rowspan="2">Captured (UTC)</th>
+              <th scope="colgroup" colspan="2">Trailer 1</th>
+              <th scope="colgroup" colspan="2">Launch Trailer</th>
+            </tr>
+            <tr>
+              <th scope="col" class="group-start">Views</th><th scope="col">Comments</th>
+              <th scope="col" class="group-start">Views</th><th scope="col">Comments</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>Source: YouTube Data API. Official dislike counts for all periods are private to the video owner.</p>
+      <p>This tracker stores public video snapshots on the server for up to 30 days. It does not require a sign-in or collect account information. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+    </footer>
   </main>
 
   <template id="video-card">
@@ -45,12 +111,11 @@
       <img class="thumbnail" alt="" loading="lazy" width="320" height="180">
       <div class="details">
         <h2><a></a></h2>
-        <p class="meta"></p>
+        <p class="meta muted"></p>
         <dl>
           <dt>Views</dt><dd data-stat="views"></dd>
-          <dt>Likes</dt><dd data-stat="likes"></dd>
           <dt>Comments</dt><dd data-stat="comments"></dd>
-          <dt>Dislikes</dt><dd>Owner only</dd>
+          <dt>Dislikes</dt><dd data-stat="dislikes"></dd>
         </dl>
       </div>
     </article>
@@ -59,29 +124,43 @@
   <script>
     const statusMessage = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
+    const period = document.querySelector('#period');
     const trailers = document.querySelector('#trailers');
     const template = document.querySelector('#video-card');
+    const historySection = document.querySelector('#history');
+    const historyTitle = document.querySelector('#history-title');
+    const historyNote = document.querySelector('#history-note');
+    const historyTable = document.querySelector('#history-table');
+    const historyRows = historyTable.querySelector('tbody');
+    const hour = 60 * 60 * 1000;
     const numberFormat = new Intl.NumberFormat();
-    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-    const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    let lastUpdatedAt;
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+    const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+    const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const intervals = {
+      daily: { title: 'Daily', label: 'UTC day' },
+      weekly: { title: 'Weekly', label: 'UTC week (starting Monday)' },
+      monthly: { title: 'Monthly', label: 'UTC month' },
+      yearly: { title: 'Yearly', label: 'UTC year' },
+    };
+    let stats;
 
-    function formatDuration(duration) {
-      const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration);
-      if (!parts) return '';
-      const [, hours, minutes = '0', seconds = '0'] = parts;
-      const clock = `${minutes}:${seconds.padStart(2, '0')}`;
-      return hours ? `${hours}:${clock.padStart(5, '0')}` : clock;
+    function formatCount(value, fallback = 'Unavailable') {
+      return typeof value === 'string' && /^\d+$/.test(value) ? numberFormat.format(BigInt(value)) : fallback;
     }
 
-    function renderVideo(video) {
+    function isRetained(timestamp) {
+      return Number.isFinite(timestamp) && timestamp > Date.now() - stats.retention;
+    }
+
+    function renderVideo(video, hasTotals) {
       const card = template.content.cloneNode(true);
       const title = card.querySelector('h2 a');
       title.textContent = video.title;
-      title.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+      title.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
 
       const thumbnail = card.querySelector('img');
-      if (video.thumbnail) {
+      if (video.thumbnail && hasTotals) {
         thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
         thumbnail.src = video.thumbnail;
       } else {
@@ -89,60 +168,114 @@
       }
 
       const meta = card.querySelector('.meta');
-      const published = video.publishedAt ? dateFormat.format(new Date(video.publishedAt)) : '';
-      meta.textContent = video.unavailable ? 'Video unavailable' :
-        [published, formatDuration(video.duration)].filter(Boolean).join(' · ');
-      meta.hidden = !meta.textContent;
+      if (video.unavailable) {
+        meta.textContent = 'Video unavailable through YouTube';
+      } else if (video.publishedAt && hasTotals) {
+        meta.textContent = 'Published ' + dateFormat.format(new Date(video.publishedAt));
+      } else {
+        meta.hidden = true;
+      }
 
-      for (const value of card.querySelectorAll('[data-stat]')) {
-        const count = video[value.dataset.stat];
-        value.textContent = count == null ? 'Unavailable' : numberFormat.format(BigInt(count));
+      for (const element of card.querySelectorAll('[data-stat]')) {
+        const metric = element.dataset.stat;
+        const fallback = metric === 'dislikes' ? 'Owner only' : 'Unavailable';
+        element.textContent = formatCount(hasTotals ? video[metric] : null, fallback);
       }
       return card;
+    }
+
+    function periodLabel(timestamp, interval) {
+      const date = new Date(timestamp);
+      if (interval === 'yearly') return String(date.getUTCFullYear());
+      if (interval === 'monthly') return monthFormat.format(date);
+      if (interval === 'weekly') {
+        const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+        date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+      }
+      return dateFormat.format(date);
+    }
+
+    function renderHistory() {
+      const interval = intervals[period.value];
+      historySection.hidden = !interval;
+      if (!interval) return;
+
+      historyTitle.textContent = interval.title + ' snapshots';
+      const grouped = new Map();
+      for (const snapshot of stats?.history || []) {
+        if (isRetained(snapshot.updatedAt)) {
+          grouped.set(periodLabel(snapshot.updatedAt, period.value), snapshot);
+        }
+      }
+
+      historyRows.replaceChildren();
+      historyTable.hidden = grouped.size === 0;
+      if (!grouped.size) {
+        historyNote.textContent = 'No snapshots available yet. Collection begins once the server connects to YouTube.';
+        return;
+      }
+
+      historyNote.textContent = 'Cumulative totals from the latest capture in each ' + interval.label +
+        '. Collection starts when the server is running and retains up to 30 days. Gaps represent periods without a capture.';
+
+      for (const [label, snapshot] of [...grouped].reverse()) {
+        const row = historyRows.insertRow();
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = label;
+        row.append(heading);
+        row.insertCell().textContent = timestampFormat.format(snapshot.updatedAt);
+        for (const trailer of stats.videos) {
+          const sample = snapshot.videos.find(({ id }) => id === trailer.id);
+          const views = row.insertCell();
+          views.className = 'group-start';
+          views.textContent = formatCount(sample?.views, '—');
+          row.insertCell().textContent = formatCount(sample?.comments, '—');
+        }
+      }
+    }
+
+    function render(message) {
+      const hasTotals = isRetained(stats?.updatedAt);
+      if (stats?.videos) {
+        trailers.replaceChildren(...stats.videos.map((video) => renderVideo(video, hasTotals)));
+      }
+      if (hasTotals) {
+        const timestamp = timestampFormat.format(stats.updatedAt) + ' UTC';
+        const warning = message || stats.warning;
+        statusMessage.textContent = (warning ? warning + ' Showing last available capture: ' : 'Latest capture: ') + timestamp;
+      } else {
+        statusMessage.textContent = message || 'The saved capture has expired. Refresh the server data.';
+      }
+      renderHistory();
     }
 
     async function loadStats() {
       refresh.disabled = true;
       try {
         if (location.protocol === 'file:') {
-          throw new Error('Start the tracker with node server.js, then open http://localhost:3000.');
+          throw new Error('Start the server with node server.js and open http://127.0.0.1:3000.');
         }
         const response = await fetch('./trailers.json', { cache: 'no-store' });
-        if (response.status === 404) {
-          throw new Error('The data file is missing. On GitHub Pages, publish trailers.json alongside index.html.');
-        }
         if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error('Could not load the video stats. For a local preview, open http://localhost:3000.');
+          throw new Error('Could not load the data. Start the Node server or rebuild the static site.');
         }
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-
-        trailers.replaceChildren(...data.videos.map(renderVideo));
-        lastUpdatedAt = data.updatedAt;
-        if (data.mode === 'demo') {
-          statusMessage.textContent = 'Demo mode · Sample counts';
-        } else {
-          const timestamp = timestampFormat.format(lastUpdatedAt);
-          statusMessage.textContent = data.stale ? `YouTube is unavailable · Last updated ${timestamp}` :
-            `Last updated ${timestamp}`;
-        }
+        stats = data;
+        render(data.error);
       } catch (error) {
-        if (lastUpdatedAt && Date.now() - lastUpdatedAt < 24 * 60 * 60 * 1000) {
-          statusMessage.textContent = `Update failed · Last updated ${timestampFormat.format(lastUpdatedAt)}`;
-        } else {
-          trailers.replaceChildren();
-          statusMessage.textContent = error.message || 'Could not load video stats.';
-        }
+        render(error.message || 'Could not load YouTube statistics.');
       } finally {
         refresh.disabled = false;
       }
     }
 
+    period.addEventListener('change', renderHistory);
     refresh.addEventListener('click', loadStats);
     loadStats();
     setInterval(() => {
       if (!refresh.disabled) loadStats();
-    }, 60 * 60 * 1000);
+    }, hour);
   </script>
 </body>
 </html>

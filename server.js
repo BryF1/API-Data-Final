@@ -1,103 +1,148 @@
 const http = require('node:http');
+const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
-const { mkdir, writeFile } = require('node:fs/promises');
+const { mkdir, readFile, rename, rm, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
-// Paste your YouTube Data API key here for local use.
+// Paste your YouTube API key between the quotes for local builds. Keep this file local.
 const localApiKey = 'AIzaSyD6MI6H8_gGYNzD0rGbtZIr2pR6GI3AS5I';
-const apiKey = localApiKey.trim() || process.env.YOUTUBE_API_KEY?.trim();
+const apiKey = process.env.YOUTUBE_API_KEY?.trim() || localApiKey.trim();
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3000);
-const refreshInterval = 60 * 60 * 1000;
-const rockstarChannelId = 'UC6VcWc1rAoWdBCM0JxrRQ3A';
+const hour = 60 * 60 * 1000;
+const retention = 30 * 24 * hour;
+const historyPath = process.env.YOUTUBE_HISTORY_FILE || join(__dirname, 'trailer-history.json');
 const page = readFileSync(join(__dirname, 'index.html'));
 
-// Add future Rockstar Games uploads here using the ID from their YouTube link.
-const videos = [
-  { id: '_yl5ELcmugI', title: 'Grand Theft Auto VI: Out Now' },
-  { id: 'rz1B4B2yBZY', title: 'Grand Theft Auto VI Launch Trailer' },
-  { id: 'tJbzMqJGH4k', title: 'Grand Theft Auto VI: An Extended Look' },
-  { id: 'VQRLujxTm3c', title: 'Grand Theft Auto VI Trailer 2' },
-  { id: 'QdBZY2fkU-0', title: 'Grand Theft Auto VI Trailer 1' },
+const trailers = [
+  { id: 'QdBZY2fkU-0', title: 'Trailer 1' },
+  { id: 'rz1B4B2yBZY', title: 'Launch Trailer' },
 ];
 
-let snapshot;
+let history;
 let pendingUpdate;
+let lastAttemptAt = 0;
+let lastError;
+
+function count(value) {
+  return typeof value === 'string' && /^\d+$/.test(value) ? value : null;
+}
 
 async function fetchYouTubeStats() {
-  if (!apiKey) {
-    throw new Error('Set localApiKey in server.js before building.');
-  }
-
   const url = new URL('https://www.googleapis.com/youtube/v3/videos');
   url.search = new URLSearchParams({
-    part: 'snippet,statistics,contentDetails',
-    id: videos.map(({ id }) => id).join(','),
+    part: 'snippet,statistics',
+    id: trailers.map(({ id }) => id).join(','),
+    fields: 'items(id,snippet(title,publishedAt,thumbnails/medium/url),statistics(viewCount,commentCount,dislikeCount))',
     key: apiKey,
   });
 
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => {
-    throw new Error('The tracker could not reach YouTube. Check your internet connection and try again.');
+    throw new Error('Could not reach YouTube. Check the server’s internet connection.');
   });
-  if (!response.ok) {
-    console.error(`YouTube Data API returned HTTP ${response.status}.`);
-    if (response.status === 400 || response.status === 403) {
-      throw new Error('YouTube rejected the request. Check the API key, API access, and quota in Google Cloud.');
-    }
-    throw new Error('YouTube could not provide video stats. Try again shortly.');
+  if (response.status === 400 || response.status === 403 || response.status === 429) {
+    throw new Error('YouTube rejected the request. Check the API key, YouTube Data API v3 access, and quota.');
   }
+  if (!response.ok) throw new Error('YouTube could not provide video statistics.');
 
-  const { items } = await response.json();
-  const officialUploads = new Map(items
-    .filter(({ snippet }) => snippet.channelId === rockstarChannelId)
-    .map((item) => [item.id, item]));
-
+  const data = await response.json().catch(() => null);
+  if (!Array.isArray(data?.items)) throw new Error('YouTube returned an unreadable response.');
+  const byId = new Map(data.items.map((item) => [item.id, item]));
   return {
-    mode: 'live',
     updatedAt: Date.now(),
-    videos: videos.map((video) => {
-      const item = officialUploads.get(video.id);
-      if (!item) return { ...video, unavailable: true };
-
-      const { snippet, statistics, contentDetails } = item;
+    videos: trailers.map((trailer) => {
+      const item = byId.get(trailer.id);
+      if (!item) return { ...trailer, unavailable: true };
       return {
-        id: video.id,
-        title: snippet.title,
-        publishedAt: snippet.publishedAt,
-        duration: contentDetails.duration,
-        thumbnail: snippet.thumbnails.medium?.url,
-        views: statistics.viewCount,
-        likes: statistics.likeCount,
-        comments: statistics.commentCount,
+        ...trailer,
+        title: item.snippet?.title || trailer.title,
+        publishedAt: item.snippet?.publishedAt,
+        thumbnail: item.snippet?.thumbnails?.medium?.url,
+        views: count(item.statistics?.viewCount),
+        comments: count(item.statistics?.commentCount),
+        dislikes: count(item.statistics?.dislikeCount),
       };
     }),
   };
 }
 
+async function readHistory() {
+  try {
+    const saved = JSON.parse(await readFile(historyPath, 'utf8'));
+    if (!Array.isArray(saved) || saved.some((entry) =>
+      !Number.isFinite(entry?.updatedAt) || !Array.isArray(entry.videos))) {
+      throw new Error('Invalid snapshot file');
+    }
+    return saved.sort((a, b) => a.updatedAt - b.updatedAt);
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw new Error('Could not read trailer-history.json. Check that it is readable and contains valid snapshots.');
+  }
+}
+
+async function saveHistory(next) {
+  const tempPath = historyPath + '.' + randomUUID() + '.tmp';
+  try {
+    await writeFile(tempPath, JSON.stringify(next), { flag: 'wx' });
+    await rename(tempPath, historyPath);
+  } catch {
+    throw new Error('Could not save snapshots. Check that the history folder is writable.');
+  } finally {
+    await rm(tempPath, { force: true }).catch(() => {});
+  }
+  history = next;
+}
+
+function utcDay(timestamp) {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+async function updateHistory() {
+  history ??= await readHistory();
+  const now = Date.now();
+  const retained = history.filter(({ updatedAt }) => updatedAt > now - retention && updatedAt <= now);
+  if (retained.length !== history.length) await saveHistory(retained);
+  if (!apiKey) return;
+
+  const latest = history.at(-1);
+  if ((latest && now - latest.updatedAt < hour && utcDay(latest.updatedAt) === utcDay(now)) ||
+      (lastError && now - lastAttemptAt < hour)) return;
+
+  lastAttemptAt = now;
+  try {
+    const snapshot = await fetchYouTubeStats();
+    const day = utcDay(snapshot.updatedAt);
+    const next = history.filter(({ updatedAt }) =>
+      updatedAt > snapshot.updatedAt - retention && utcDay(updatedAt) !== day);
+    await saveHistory([...next, snapshot]);
+    lastError = undefined;
+  } catch (error) {
+    lastError = error;
+    console.error(error.message);
+  }
+}
+
 async function getStats() {
-  if (!apiKey) {
+  pendingUpdate ??= updateHistory().finally(() => { pendingUpdate = undefined; });
+  await pendingUpdate;
+  const latest = history.at(-1);
+  if (!apiKey || !latest) {
     return {
-      mode: 'demo',
-      videos: videos.map((video, index) => ({
-        ...video,
-        thumbnail: `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`,
-        views: String((index + 1) * 12_345_678),
-        likes: String((index + 1) * 234_567),
-        comments: String((index + 1) * 12_345),
-      })),
+      videos: trailers,
+      history: [],
+      retention,
+      error: apiKey ? lastError?.message : 'Paste your YouTube API key into localApiKey in server.js to load statistics.',
     };
   }
-
-  if (snapshot && Date.now() - snapshot.updatedAt < refreshInterval) return snapshot;
-
-  // Requests arriving together share one refresh of all five videos.
-  pendingUpdate ??= fetchYouTubeStats()
-    .then((data) => {
-      snapshot = data;
-      return data;
-    })
-    .finally(() => { pendingUpdate = undefined; });
-  return pendingUpdate;
+  return {
+    ...latest,
+    ...(lastError && { warning: lastError.message }),
+    history: history.map(({ updatedAt, videos }) => ({
+      updatedAt,
+      videos: videos.map(({ id, views, comments, dislikes }) => ({ id, views, comments, dislikes })),
+    })),
+    retention,
+  };
 }
 
 function sendJson(response, status, data) {
@@ -113,38 +158,30 @@ async function handleRequest(request, response) {
     response.writeHead(405, { Allow: 'GET' }).end();
     return;
   }
-
-  if (request.url === '/') {
+  const path = request.url.split('?')[0];
+  if (path === '/' || path === '/index.html') {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     response.end(page);
-    return;
-  }
-
-  if (request.url === '/trailers.json' || request.url === '/api/trailers') {
+  } else if (path === '/trailers.json' || path === '/api/trailers') {
     try {
-      sendJson(response, 200, await getStats());
+      const data = await getStats();
+      sendJson(response, data.error ? (apiKey ? 502 : 503) : 200, data);
     } catch (error) {
-      if (snapshot && Date.now() - snapshot.updatedAt < 24 * refreshInterval) {
-        sendJson(response, 200, { ...snapshot, stale: true });
-      } else {
-        sendJson(response, 502, {
-          error: error instanceof SyntaxError ? 'YouTube returned an unreadable response.' : error.message,
-        });
-      }
+      sendJson(response, 500, { videos: trailers, history: [], error: error.message });
     }
-    return;
+  } else {
+    response.writeHead(404).end('Page not found');
   }
-
-  response.writeHead(404).end('Page not found');
 }
 
 async function buildPages() {
-  const data = await fetchYouTubeStats();
-  const output = join(__dirname, 'dist');
+  const data = await getStats();
+  if (data.error || data.warning) throw new Error(data.error || data.warning);
+  const output = join(__dirname, 'docs');
   await mkdir(output, { recursive: true });
   await writeFile(join(output, 'index.html'), page);
   await writeFile(join(output, 'trailers.json'), JSON.stringify(data, null, 2) + '\n');
-  console.log('GitHub Pages files are ready in dist.');
+  console.log('GitHub Pages files are ready in docs. Rebuild to refresh the published snapshot.');
 }
 
 if (require.main === module && process.argv.includes('--build')) {
@@ -154,9 +191,9 @@ if (require.main === module && process.argv.includes('--build')) {
   });
 } else if (require.main === module) {
   http.createServer(handleRequest).listen(port, host, () => {
-    console.log(`GTA VI Trailer Tracker · http://${host}:${port}`);
-    if (!apiKey) console.log('Demo mode. Set localApiKey in server.js for live counts.');
+    console.log('GTA VI Trailer Comparison · http://' + host + ':' + port);
   });
+  const collect = () => getStats().catch((error) => console.error(error.message));
+  collect();
+  setInterval(collect, hour).unref();
 }
-
-module.exports = { fetchYouTubeStats };
