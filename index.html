@@ -6,7 +6,7 @@
   <title>GTA VI Trailer Comparison</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=K2D:wght@800&family=Kantumruy+Pro:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=K2D:wght@800&family=Kantumruy+Pro:wght@500;600&family=Vina+Sans&display=swap" rel="stylesheet">
   <style>
     :root {
       --ink: #221831;
@@ -26,9 +26,18 @@
     h1, h2, p, figure, dl, dd { margin: 0; }
     a { color: inherit; text-underline-offset: .18em; }
     :focus-visible { outline: 2px solid #573689; outline-offset: 3px; }
-    .hero { padding: clamp(76px, 14.6vw, 189px) 0 clamp(48px, 9.1vw, 118px); text-align: center; color: #fff; }
-    .hero h1 { font: 800 clamp(1.9rem, 3.4vw, 2.25rem)/1.25 var(--heading); letter-spacing: -.032em; }
-    .hero p { margin: .65rem 0 0; font-size: clamp(1rem, 1.75vw, 1.25rem); }
+    .hero { padding: 0 0 clamp(48px, 9.1vw, 118px); text-align: center; color: #fff; }
+    .hero h1 {
+      display: grid;
+      place-items: center;
+      min-height: clamp(102px, 14.6vw, 189px);
+      font: 400 clamp(2.65rem, 11.55vw, 9.375rem)/1 "Vina Sans", Impact, sans-serif;
+      letter-spacing: -.02em;
+      -webkit-text-stroke: .06em #000;
+      paint-order: stroke fill;
+    }
+    .hero .comparison { font: 800 clamp(1.5rem, 3.4vw, 2.25rem)/1.25 var(--heading); letter-spacing: -.032em; }
+    .hero .subtitle { margin: .65rem 0 0; font-size: clamp(1rem, 1.75vw, 1.25rem); }
     .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
     .summary article, .chart { border-radius: 20px; background: var(--panel); }
     .summary article { min-width: 0; min-height: 170px; padding: 24px 26px; display: grid; align-content: space-between; gap: 13px; }
@@ -45,7 +54,6 @@
     .trailer a { font: 800 .95rem/1.2 var(--heading); }
     .toolbar { margin: clamp(28px, 5.55vw, 72px) 0 clamp(18px, 2.7vw, 35px); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .period-control { position: relative; display: grid; background: white; border-radius: 12px; width: 106px; max-width: 100%; }
-    .period-control:has(option[value="release"]:checked) { width: 222px; }
     .period-control label { position: absolute; top: 6px; left: 13px; color: #573689; font: 800 .625rem/1.4 var(--heading); letter-spacing: .105em; pointer-events: none; }
     .period-control select { appearance: none; width: 100%; min-height: 52px; background: transparent; border: 0; color: var(--ink); border-radius: inherit; padding: 18px 31px 4px 13px; font: inherit; font-size: .875rem; }
     .period-control img { position: absolute; right: 9px; top: 19px; pointer-events: none; }
@@ -95,8 +103,9 @@
 <body>
   <main>
     <header class="hero">
-      <h1>Announcement Trailer vs Release Trailer</h1>
-      <p>Cumulative views, likes and comments over time</p>
+      <h1>GRAND THEFT AUTO VI</h1>
+      <p class="comparison">Announcement Trailer vs Release Trailer</p>
+      <p class="subtitle">Cumulative views, likes and comments over time</p>
     </header>
     <section class="summary" aria-label="Selected snapshot totals">
       <article>
@@ -118,7 +127,6 @@
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
           <option value="yearly">Yearly</option>
-          <option value="release">Release day to current day</option>
         </select>
         <img src="./assets/period-chevron.svg" alt="">
       </div>
