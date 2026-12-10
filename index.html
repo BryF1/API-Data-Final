@@ -52,7 +52,15 @@
     .trailer { display: grid; gap: 1px; border-left: 4px solid var(--purple); padding-left: 8px; font-size: .875rem; }
     .trailer.group-b { border-color: var(--rose); }
     .trailer a { font: 800 .95rem/1.2 var(--heading); }
-    .toolbar { margin: clamp(28px, 5.55vw, 72px) 0 clamp(18px, 2.7vw, 35px); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .chart-guide {
+      display: grid;
+      gap: 14px;
+      margin-top: clamp(18px, 2.15vw, 28px);
+      text-align: center;
+      color: #fff;
+      font: 800 clamp(1rem, 2vw, 1.5rem)/1.15 var(--heading);
+    }
+    .toolbar { margin: 5px 0 clamp(18px, 2.7vw, 35px); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .period-control { position: relative; display: grid; background: white; border-radius: 12px; width: 106px; max-width: 100%; }
     .period-control label { position: absolute; top: 6px; left: 13px; color: #573689; font: 800 .625rem/1.4 var(--heading); letter-spacing: .105em; pointer-events: none; }
     .period-control select { appearance: none; width: 100%; min-height: 52px; background: transparent; border: 0; color: var(--ink); border-radius: inherit; padding: 18px 31px 4px 13px; font: inherit; font-size: .875rem; }
@@ -60,7 +68,6 @@
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink); }
     .actions button { min-height: 38px; border: 1px solid #fffcff70; border-radius: 10px; background: var(--panel); color: var(--ink); padding: 6px 12px; font: 800 .8rem var(--heading); cursor: pointer; }
     .actions button:disabled { opacity: .68; cursor: wait; }
-    #status { font-size: .8125rem; }
     .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
     .chart { min-width: 0; padding: 24px 26px 22px; }
     .chart:last-child { grid-column: 1 / -1; }
@@ -119,6 +126,10 @@
       <article data-summary="comments"><h2>Comments</h2></article>
       <article data-summary="likes"><h2>Likes</h2></article>
     </section>
+    <div class="chart-guide">
+      <p>Tap on a data value to see the above value change</p>
+      <p id="status" role="status">Loading YouTube statistics…</p>
+    </div>
     <div class="toolbar">
       <div class="period-control">
         <label for="period">Period</label>
@@ -131,7 +142,6 @@
         <img src="./assets/period-chevron.svg" alt="">
       </div>
       <div class="actions">
-        <p id="status" role="status">Loading YouTube statistics…</p>
         <button id="refresh" type="button">Check for updates</button>
       </div>
     </div>
@@ -335,7 +345,7 @@
       try {
         stats = await trailerData.getStats();
         if (stats.updatedAt) {
-          const latest = 'Latest capture ' + stamp.format(stats.updatedAt) + ' UTC';
+          const latest = '(Data snapshots as of ' + stamp.format(stats.updatedAt) + ' UTC)';
           statusMessage.textContent = stats.warning ? stats.warning + ' ' + latest : latest;
         } else {
           statusMessage.textContent = stats.warning || 'No YouTube statistics are available.';
