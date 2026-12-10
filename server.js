@@ -69,7 +69,7 @@ const trailerData = (() => {
     url.search = new URLSearchParams({
       part: 'snippet,statistics',
       id: videos.map(({ id }) => id).join(','),
-      fields: 'items(id,snippet(title,publishedAt,thumbnails/medium/url),statistics(viewCount,commentCount))',
+      fields: 'items(id,snippet(title,publishedAt,thumbnails/medium/url),statistics(viewCount,commentCount,likeCount))',
     });
 
     const response = await fetch(url, {
@@ -95,6 +95,7 @@ const trailerData = (() => {
           thumbnail: item.snippet?.thumbnails?.medium?.url,
           views: item.statistics?.viewCount,
           comments: item.statistics?.commentCount,
+          likes: item.statistics?.likeCount,
         };
       }),
     };
