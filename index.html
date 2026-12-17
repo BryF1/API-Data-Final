@@ -119,6 +119,18 @@
     .close-overlay > * { grid-area: 1 / 1; }
     .close-overlay:focus-visible { outline-color: white; outline-offset: -2px; }
     .video-overlay iframe { display: block; width: 100%; min-height: 200px; max-height: calc(100dvh - 94px); aspect-ratio: 16 / 9; border: 0; background: #000; }
+    @media (min-width: 1500px) and (min-aspect-ratio: 16/11) {
+      body {
+        background: linear-gradient(#0000004d, #0000004d),
+          linear-gradient(180deg, #7248c4db, #d57d9fdb 50.168%, #fdc89edb), #fff;
+      }
+      body::before {
+        background-size: 123.55vw auto;
+        background-position: -15.16vw -21.98vw;
+      }
+      .toolbar { margin-top: 0; }
+      .chart-grid > .chart:not(:last-child) figcaption { min-height: 32px; }
+    }
     @media (max-width: 580px) { .video-overlay { padding: 46px 12px 12px; } }
     @media (max-width: 1040px) { .summary article { padding: 20px 17px; } }
     @media (max-width: 780px) {
