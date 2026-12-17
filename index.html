@@ -64,11 +64,7 @@
       color: #fff;
       font: 800 clamp(1rem, 2vw, 1.5rem)/1.15 var(--heading);
     }
-    .toolbar { margin: 5px 0 clamp(18px, 2.7vw, 35px); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .period-control { position: relative; display: grid; background: white; border-radius: 12px; width: 106px; max-width: 100%; }
-    .period-control label { position: absolute; top: 6px; left: 13px; color: #573689; font: 800 .625rem/1.4 var(--heading); letter-spacing: .105em; pointer-events: none; }
-    .period-control select { appearance: none; width: 100%; min-height: 52px; background: transparent; border: 0; color: var(--ink); border-radius: inherit; padding: 18px 31px 4px 13px; font: inherit; font-size: .875rem; }
-    .period-control img { position: absolute; right: 9px; top: 19px; pointer-events: none; }
+    .toolbar { margin: 5px 0 clamp(18px, 2.7vw, 35px); display: flex; justify-content: flex-end; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink); }
     .actions button { min-height: 38px; border: 1px solid #fffcff70; border-radius: 10px; background: var(--panel); color: var(--ink); padding: 6px 12px; font: 800 .8rem var(--heading); cursor: pointer; }
     .actions button:disabled { opacity: .68; cursor: wait; }
@@ -88,13 +84,11 @@
     .plot text { font: 500 12px "Kantumruy Pro", system-ui, sans-serif; fill: var(--muted); }
     .gridline { stroke: var(--grid); }
     .baseline { stroke: var(--axis); }
-    .selection { stroke: var(--axis); stroke-dasharray: 4 4; }
-    .trend { fill: none; stroke: var(--series-color); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .stem { stroke: var(--series-color); stroke-width: 2.5; stroke-linecap: round; opacity: .55; }
     .dot { fill: var(--series-color); stroke: var(--panel); stroke-width: 1.25; }
     .chart-series-0 { --series-color: var(--purple); }
     .chart-series-1 { --series-color: var(--rose); }
     .chart-series-2 { --series-color: var(--slate); }
-    .chart-series-2 .trend { stroke-dasharray: 5 3; }
     .point { position: absolute; top: 24px; bottom: 36px; padding: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
     .point:hover { background: #6040b510; }
     .point:focus-visible { outline-offset: -2px; }
@@ -152,9 +146,9 @@
     <header class="hero">
       <h1>GRAND THEFT AUTO VI</h1>
       <p class="comparison">Announcement Trailer vs Release Trailer</p>
-      <p class="subtitle">Cumulative views, likes and comments over time</p>
+      <p class="subtitle">Current YouTube views, likes and comments</p>
     </header>
-    <section class="summary" aria-label="Selected snapshot totals">
+    <section class="summary" aria-label="Current trailer totals">
       <article>
         <h2>Trailers</h2>
         <div class="trailer-links">
@@ -167,20 +161,11 @@
       <article data-summary="likes"><h2>Likes</h2></article>
     </section>
     <div class="chart-guide">
-      <p>Tap on a data value to see the above value change</p>
-      <p id="status" role="status">Loading snapshots…</p>
+      <p id="status" role="status">Loading live YouTube totals…</p>
     </div>
     <div class="toolbar">
-      <div class="period-control">
-        <label for="period">Period</label>
-        <select id="period">
-          <option value="daily" selected>Daily</option>
-          <option value="weekly">Weekly</option>
-        </select>
-        <img src="./assets/period-chevron.svg" alt="">
-      </div>
       <div class="actions">
-        <button id="export-snapshots" type="button" hidden disabled>Download snapshots</button>
+        <button id="refresh" type="button">Check for updates</button>
       </div>
     </div>
     <section class="chart-grid" aria-label="Trailer comparison charts">
@@ -193,8 +178,7 @@
       <figure class="chart" data-chart="views" data-comparison></figure>
     </section>
     <footer>
-      <p>Source: YouTube Data API. Each period shows the latest available cumulative snapshot per UTC bucket. Published snapshots are shown for up to 30 days. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
-      <p id="capture-help" hidden>Snapshot export includes recent captures from this browser and the published dashboard.</p>
+      <p>Source: YouTube Data API. Counts refresh when you open the page and hourly while it’s visible. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
     </footer>
   </main>
   <dialog class="video-overlay" id="video-overlay" aria-label="Trailer player">
@@ -213,7 +197,6 @@
     </div>
     <p class="readout" aria-live="polite"></p>
   </template>
-  <script src="./snapshots.js"></script>
   <script src="./server.js"></script>
   <script>
     const metrics = { views: 'Views', comments: 'Comments', likes: 'Likes' };
@@ -222,30 +205,26 @@
       { id: 'rz1B4B2yBZY', name: 'Launch Trailer', short: 'Launch Trailer' },
     ];
     const comparisonSeries = [
-      { id: series[0].id, name: 'Grand Theft Auto VI' },
-      { id: 'QkkoHAzjnUs', name: 'Grand Theft Auto V' },
-      { id: 'gmA6MrX81z4', name: 'Red Dead Redemption 2' },
+      { id: series[0].id, name: 'Grand Theft Auto VI', short: 'GTA VI' },
+      { id: 'QkkoHAzjnUs', name: 'Grand Theft Auto V', short: 'GTA V' },
+      { id: 'gmA6MrX81z4', name: 'Red Dead Redemption 2', short: 'RDR2' },
     ];
     const overlay = document.querySelector('#video-overlay');
     const player = document.querySelector('#video-player');
     let opener;
-    const period = document.querySelector('#period');
-    const exportButton = document.querySelector('#export-snapshots');
-    const captureMode = new URLSearchParams(location.search).get('capture') === '1';
+    const refresh = document.querySelector('#refresh');
     const statusMessage = document.querySelector('#status');
     const template = document.querySelector('#chart-template');
     const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
     const count = new Intl.NumberFormat();
     const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
     const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-    const dayLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const refreshInterval = 60 * 60 * 1000;
     let stats;
-    let snapshots = [];
-    let selected;
     const summaries = [...document.querySelectorAll('[data-summary]')].map(panel => {
       panel.insertAdjacentHTML('beforeend', '<dl>' + series.map((trailer, index) =>
         '<div><dt>' + trailer.short + '</dt><dd class="series-' + (index ? 'b' : 'a') + '">—</dd></div>'
-      ).join('') + '</dl><p>Awaiting a snapshot</p>');
+      ).join('') + '</dl><p>Awaiting YouTube totals</p>');
       return { metric: panel.dataset.summary, values: panel.querySelectorAll('dd'), date: panel.querySelector('p') };
     });
 
@@ -253,28 +232,8 @@
       return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
     }
 
-    function sampleCount(snapshot, trailer, metric) {
-      return dataCount(snapshot?.videos.find(video => video.id === trailer.id)?.[metric]);
-    }
-
-    function groupDate(time, interval) {
-      const captured = new Date(time);
-      if (interval === 'weekly') {
-        captured.setUTCDate(captured.getUTCDate() - (captured.getUTCDay() + 6) % 7);
-      }
-      const iso = captured.toISOString();
-      return iso.slice(0, 10);
-    }
-
-    function getSnapshots(history, interval) {
-      const groups = new Map();
-      const now = Date.now();
-      for (const snapshot of history) {
-        if (snapshot.updatedAt > now - stats.retention && snapshot.updatedAt <= now) {
-          groups.set(groupDate(snapshot.updatedAt, interval), snapshot);
-        }
-      }
-      return [...groups.values()];
+    function videoCount(trailer, metric) {
+      return dataCount(stats?.videos.find(video => video.id === trailer.id)?.[metric]);
     }
 
     function scaleTop(maximum) {
@@ -283,31 +242,17 @@
       return Math.max(4, multiple * step * 4);
     }
 
-    function snapshotLabel(snapshot, { metric, trailers }) {
-      return date.format(snapshot.updatedAt) + ' · ' + trailers.map(trailer => {
-        const value = sampleCount(snapshot, trailer, metric);
-        return trailer.name + ': ' + (value === null ? 'Unavailable' : count.format(value));
-      }).join(' · ');
-    }
-
     function drawChart(chart) {
-      const { plot, svg, metric, readout, buttons, trailers } = chart;
+      const { plot, svg, metric, readout, buttons, trailers, selected } = chart;
       const width = plot.clientWidth || 320;
       const height = plot.clientHeight || 350;
       const left = 52;
-      const right = width - 8;
+      const right = width - 12;
       const top = 36;
-      const bottom = height - 60;
-      const first = snapshots[0]?.updatedAt;
-      const latest = snapshots.at(-1)?.updatedAt;
-      const positions = snapshots.map(snapshot => {
-        if (first === latest) return (left + right) / 2;
-        const fraction = (snapshot.updatedAt - first) / (latest - first);
-        return left + 15 + fraction * (right - left - 30);
-      });
-      const topValue = scaleTop(Math.max(0, ...snapshots.flatMap(snapshot =>
-        trailers.map(trailer => sampleCount(snapshot, trailer, metric) ?? 0)
-      )));
+      const bottom = height - 44;
+      const column = (right - left) / trailers.length;
+      const values = trailers.map(trailer => videoCount(trailer, metric));
+      const topValue = scaleTop(Math.max(0, ...values));
       const y = value => bottom - (bottom - top) * value / topValue;
       const lines = [0, 1, 2, 3, 4].map(tick => {
         const value = topValue * tick / 4;
@@ -316,60 +261,41 @@
           '" x2="' + right + '" y2="' + yy + '"/><text text-anchor="end" x="' + (left - 9) +
           '" y="' + (yy + 4) + '">' + compact.format(value) + '</text>';
       }).join('');
-      const selectedX = positions[snapshots.indexOf(selected)];
-      const guide = selectedX === undefined ? '' : '<line class="selection" x1="' + selectedX +
-        '" x2="' + selectedX + '" y1="' + top + '" y2="' + bottom + '"/>';
-      let lastTick = -Infinity;
-      const labels = snapshots.map((snapshot, index) => {
-        const x = positions[index];
-        if (index !== snapshots.length - 1 && (x - lastTick < 58 || positions.at(-1) - x < 58)) return '';
-        lastTick = x;
-        return '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + dayLabel.format(snapshot.updatedAt) + '</text>';
-      }).join('');
-      const trends = trailers.map((trailer, trailerIndex) => {
-        let path = '';
-        let dots = '';
-        let connected = false;
-        snapshots.forEach((snapshot, index) => {
-          const value = sampleCount(snapshot, trailer, metric);
-          if (value === null) {
-            connected = false;
-            return;
-          }
-          const x = positions[index], yy = y(value);
-          path += (connected ? 'L' : 'M') + x + ' ' + yy + ' ';
-          connected = true;
-          dots += '<circle class="dot" cx="' + x + '" cy="' + yy +
-            '" r="' + (snapshot === selected ? 5 : 3.5) + '"/>';
-        });
-        return '<g class="chart-series-' + trailerIndex + '"><path class="trend" d="' + path + '"/>' + dots + '</g>';
+      const marks = trailers.map((trailer, index) => {
+        const x = left + (index + .5) * column;
+        const yy = y(values[index]);
+        const label = '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + trailer.short + '</text>';
+        if (values[index] === null) return label;
+        return '<g class="chart-series-' + index + '"><line class="stem" x1="' + x + '" x2="' + x +
+          '" y1="' + bottom + '" y2="' + yy + '"/><circle class="dot" cx="' + x + '" cy="' + yy +
+          '" r="' + (selected === index ? 7 : 5) + '"/></g>' + label;
       }).join('');
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      svg.innerHTML = '<text x="0" y="13">' + metrics[metric] + '</text>' + lines + guide + trends + labels +
-        '<text x="' + ((left + right) / 2) + '" y="' + (height - 8) +
-        '" text-anchor="middle">Date (UTC)</text>';
+      svg.innerHTML = '<text x="0" y="13">' + metrics[metric] + '</text>' + lines + marks;
+      const labels = trailers.map((trailer, index) => trailer.name + ': ' +
+        (values[index] === null ? 'Unavailable' : count.format(values[index])));
       buttons.forEach((button, index) => {
-        const x = positions[index];
-        const from = index === 0 ? left : (positions[index - 1] + x) / 2;
-        const to = index === positions.length - 1 ? right : (x + positions[index + 1]) / 2;
-        button.style.left = from + 'px';
-        button.style.width = (to - from) + 'px';
-        button.setAttribute('aria-pressed', String(snapshots[index] === selected));
+        button.style.left = (left + index * column) + 'px';
+        button.style.width = column + 'px';
+        button.title = labels[index];
+        button.setAttribute('aria-label', metrics[metric] + ' · ' + labels[index]);
+        button.setAttribute('aria-pressed', String(selected === index));
+        button.disabled = values[index] === null;
       });
-      const hasData = snapshots.some(snapshot => trailers.some(trailer => sampleCount(snapshot, trailer, metric) !== null));
-      const detail = hasData ? snapshotLabel(selected, chart)
-        : 'No ' + metric + ' snapshots available for this period.';
+      const detail = values.every(value => value === null)
+        ? 'No current ' + metric + ' are available.'
+        : (selected === null ? labels.join(' · ') : labels[selected]);
       if (readout.textContent !== detail) readout.textContent = detail;
     }
 
-    function renderSelection() {
+    function renderStats() {
       for (const summary of summaries) {
         series.forEach((trailer, index) => {
-          const value = sampleCount(selected, trailer, summary.metric);
+          const value = videoCount(trailer, summary.metric);
           summary.values[index].textContent = value === null ? '—' : compact.format(value);
           summary.values[index].title = value === null ? 'Unavailable' : count.format(value);
         });
-        summary.date.textContent = selected ? 'As of ' + date.format(selected.updatedAt) + ' (UTC)' : 'Awaiting a snapshot';
+        summary.date.textContent = stats ? 'As of ' + date.format(stats.updatedAt) + ' (UTC)' : 'Awaiting YouTube totals';
       }
       charts.forEach(drawChart);
     }
@@ -379,7 +305,7 @@
       const comparison = panel.hasAttribute('data-comparison');
       const trailers = comparison ? comparisonSeries : series;
       panel.append(template.content.cloneNode(true));
-      panel.querySelector('h2').textContent = comparison ? 'Announcement trailer views on YouTube' : 'Cumulative ' + metric;
+      panel.querySelector('h2').textContent = comparison ? 'Announcement trailer views on YouTube' : 'Current ' + metric;
       const legend = panel.querySelector('.legend');
       for (const trailer of trailers) {
         const button = document.createElement('button');
@@ -397,50 +323,37 @@
         panel.querySelector('.chart-title').append(caption);
         const source = document.createElement('p');
         source.className = 'comparison-source';
-        source.textContent = 'Totals reflect different times since upload. Each point shows a published snapshot.';
+        source.textContent = 'Totals reflect different times since upload.';
         panel.append(source);
       }
       const plot = panel.querySelector('.plot');
       const chart = {
-        metric, trailers, plot, svg: plot.querySelector('svg'), points: plot.querySelector('.points'),
-        readout: panel.querySelector('.readout'), buttons: [],
+        metric, trailers, plot, svg: plot.querySelector('svg'), readout: panel.querySelector('.readout'),
+        buttons: [], selected: null,
       };
+      const points = plot.querySelector('.points');
+      chart.buttons = trailers.map((trailer, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'point';
+        button.addEventListener('click', () => {
+          chart.selected = chart.selected === index ? null : index;
+          drawChart(chart);
+        });
+        return button;
+      });
+      points.replaceChildren(...chart.buttons);
       new ResizeObserver(() => drawChart(chart)).observe(plot);
       return chart;
     });
 
-    function renderPeriod() {
-      const previous = selected?.updatedAt;
-      snapshots = stats ? getSnapshots(stats.history, period.value) : [];
-      selected = snapshots.find(snapshot => snapshot.updatedAt === previous) ?? snapshots.at(-1);
-      for (const chart of charts) {
-        chart.buttons = snapshots.map((snapshot, index) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'point';
-          const label = metrics[chart.metric] + ' · ' + snapshotLabel(snapshot, chart);
-          button.setAttribute('aria-label', label);
-          button.title = label;
-          button.addEventListener('click', () => {
-            selected = snapshots[index];
-            renderSelection();
-          });
-          return button;
-        });
-        chart.points.replaceChildren(...chart.buttons);
-      }
-      renderSelection();
-    }
-
-    function loadStats() {
-      exportButton.disabled = true;
+    async function loadStats() {
+      if (refresh.disabled) return;
+      refresh.disabled = true;
       try {
-        stats = trailerData.getStats({ capture: captureMode });
-        if (stats.updatedAt) {
-          statusMessage.textContent = '(Data snapshots as of ' + stamp.format(stats.updatedAt) + ' UTC)';
-        } else {
-          statusMessage.textContent = 'No recent snapshots are available.';
-        }
+        if (typeof trailerData === 'undefined') throw new Error('Could not load server.js.');
+        stats = await trailerData.getStats();
+        statusMessage.textContent = 'Updated ' + stamp.format(stats.updatedAt) + ' UTC';
         series.forEach((trailer, index) => {
           const published = stats.videos.find(video => video.id === trailer.id)?.publishedAt;
           const time = document.querySelector(index ? '#release-b' : '#release-a');
@@ -452,23 +365,13 @@
             time.textContent = '';
           }
         });
-        renderPeriod();
-        exportButton.disabled = !stats.history.length;
-      } catch {
-        statusMessage.textContent = 'Could not load YouTube statistics. Check that server.js is published with this page.';
+        renderStats();
+      } catch (error) {
+        const previous = stats ? ' Showing totals from ' + stamp.format(stats.updatedAt) + ' UTC.' : '';
+        statusMessage.textContent = error.message + previous;
+      } finally {
+        refresh.disabled = false;
       }
-    }
-
-    function downloadSnapshots() {
-      const file = new Blob([trailerData.exportSnapshots(stats.history)], { type: 'text/javascript' });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'snapshots.js';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     document.addEventListener('click', event => {
@@ -497,14 +400,12 @@
       opener?.focus();
     });
 
-    period.addEventListener('change', renderPeriod);
-    if (captureMode) {
-      exportButton.hidden = false;
-      document.querySelector('#capture-help').hidden = false;
-      exportButton.addEventListener('click', downloadSnapshots);
-    }
-    renderPeriod();
+    refresh.addEventListener('click', loadStats);
+    renderStats();
     loadStats();
+    setInterval(() => {
+      if (document.visibilityState === 'visible') loadStats();
+    }, refreshInterval);
   </script>
 </body>
 </html>
