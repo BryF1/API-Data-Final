@@ -22,10 +22,10 @@
       color: var(--ink);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: linear-gradient(180deg, #57378e, #a05c78 50.168%, #bf9778); }
+    body { margin: 0; isolation: isolate; background: linear-gradient(180deg, #57378e, #a05c78 50.168%, #bf9778); }
     body:has(dialog[open]) { overflow: hidden; }
-    main { position: relative; isolation: isolate; width: min(100%, 1298px); margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 44px) clamp(56px, 9vw, 115px); }
-    main::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("./assets/GTA6.webp") center top / cover no-repeat; opacity: .25; pointer-events: none; }
+    main { width: min(100%, 1298px); margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 44px) clamp(56px, 9vw, 115px); }
+    body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: url("./assets/GTA6.webp") center 12% / cover no-repeat; opacity: .25; pointer-events: none; }
     h1, h2, p, figure, dl, dd { margin: 0; }
     a { color: inherit; text-underline-offset: .18em; }
     :focus-visible { outline: 2px solid #573689; outline-offset: 3px; }
@@ -164,8 +164,6 @@
         <select id="period">
           <option value="daily" selected>Daily</option>
           <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
-          <option value="yearly">Yearly</option>
         </select>
         <img src="./assets/period-chevron.svg" alt="">
       </div>
@@ -226,7 +224,6 @@
     const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
     const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
     const dayLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' });
     const hour = 60 * 60 * 1000;
     let stats;
     let snapshots = [];
@@ -252,8 +249,6 @@
         captured.setUTCDate(captured.getUTCDate() - (captured.getUTCDay() + 6) % 7);
       }
       const iso = captured.toISOString();
-      if (interval === 'yearly') return iso.slice(0, 4);
-      if (interval === 'monthly') return iso.slice(0, 7);
       return iso.slice(0, 10);
     }
 
@@ -266,12 +261,6 @@
         }
       }
       return [...groups.values()];
-    }
-
-    function tickText(snapshot) {
-      if (period.value === 'yearly') return groupDate(snapshot.updatedAt, 'yearly');
-      if (period.value === 'monthly') return monthLabel.format(snapshot.updatedAt);
-      return dayLabel.format(snapshot.updatedAt);
     }
 
     function scaleTop(maximum) {
@@ -321,7 +310,7 @@
         const x = positions[index];
         if (index !== snapshots.length - 1 && (x - lastTick < 58 || positions.at(-1) - x < 58)) return '';
         lastTick = x;
-        return '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + tickText(snapshot) + '</text>';
+        return '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + dayLabel.format(snapshot.updatedAt) + '</text>';
       }).join('');
       const trends = trailers.map((trailer, trailerIndex) => {
         let path = '';
