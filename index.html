@@ -168,7 +168,7 @@
     </section>
     <div class="chart-guide">
       <p>Tap on a data value to see the above value change</p>
-      <p id="status" role="status">Loading YouTube statistics…</p>
+      <p id="status" role="status">Loading snapshots…</p>
     </div>
     <div class="toolbar">
       <div class="period-control">
@@ -180,7 +180,7 @@
         <img src="./assets/period-chevron.svg" alt="">
       </div>
       <div class="actions">
-        <button id="refresh" type="button">Check for updates</button>
+        <button id="export-snapshots" type="button" hidden disabled>Download snapshots</button>
       </div>
     </div>
     <section class="chart-grid" aria-label="Trailer comparison charts">
@@ -193,7 +193,8 @@
       <figure class="chart" data-chart="views" data-comparison></figure>
     </section>
     <footer>
-      <p>Source: YouTube Data API. Each period shows the latest available cumulative snapshot per UTC bucket. Historical points come from captures in this browser and are retained for up to 30 days. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+      <p>Source: YouTube Data API. Each period shows the latest available cumulative snapshot per UTC bucket. Published snapshots are shown for up to 30 days. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+      <p id="capture-help" hidden>Snapshot export includes recent captures from this browser and the published dashboard.</p>
     </footer>
   </main>
   <dialog class="video-overlay" id="video-overlay" aria-label="Trailer player">
@@ -212,6 +213,7 @@
     </div>
     <p class="readout" aria-live="polite"></p>
   </template>
+  <script src="./snapshots.js"></script>
   <script src="./server.js"></script>
   <script>
     const metrics = { views: 'Views', comments: 'Comments', likes: 'Likes' };
@@ -228,7 +230,8 @@
     const player = document.querySelector('#video-player');
     let opener;
     const period = document.querySelector('#period');
-    const refresh = document.querySelector('#refresh');
+    const exportButton = document.querySelector('#export-snapshots');
+    const captureMode = new URLSearchParams(location.search).get('capture') === '1';
     const statusMessage = document.querySelector('#status');
     const template = document.querySelector('#chart-template');
     const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
@@ -236,7 +239,6 @@
     const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
     const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
     const dayLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    const hour = 60 * 60 * 1000;
     let stats;
     let snapshots = [];
     let selected;
@@ -395,7 +397,7 @@
         panel.querySelector('.chart-title').append(caption);
         const source = document.createElement('p');
         source.className = 'comparison-source';
-        source.textContent = 'Totals reflect different times since upload. Points appear as this browser captures each trailer’s views.';
+        source.textContent = 'Totals reflect different times since upload. Each point shows a published snapshot.';
         panel.append(source);
       }
       const plot = panel.querySelector('.plot');
@@ -430,15 +432,14 @@
       renderSelection();
     }
 
-    async function loadStats() {
-      refresh.disabled = true;
+    function loadStats() {
+      exportButton.disabled = true;
       try {
-        stats = await trailerData.getStats();
+        stats = trailerData.getStats({ capture: captureMode });
         if (stats.updatedAt) {
-          const latest = '(Data snapshots as of ' + stamp.format(stats.updatedAt) + ' UTC)';
-          statusMessage.textContent = stats.warning ? stats.warning + ' ' + latest : latest;
+          statusMessage.textContent = '(Data snapshots as of ' + stamp.format(stats.updatedAt) + ' UTC)';
         } else {
-          statusMessage.textContent = stats.warning || 'No YouTube statistics are available.';
+          statusMessage.textContent = 'No recent snapshots are available.';
         }
         series.forEach((trailer, index) => {
           const published = stats.videos.find(video => video.id === trailer.id)?.publishedAt;
@@ -452,11 +453,22 @@
           }
         });
         renderPeriod();
+        exportButton.disabled = !stats.history.length;
       } catch {
         statusMessage.textContent = 'Could not load YouTube statistics. Check that server.js is published with this page.';
-      } finally {
-        refresh.disabled = false;
       }
+    }
+
+    function downloadSnapshots() {
+      const file = new Blob([trailerData.exportSnapshots(stats.history)], { type: 'text/javascript' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'snapshots.js';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     document.addEventListener('click', event => {
@@ -486,12 +498,13 @@
     });
 
     period.addEventListener('change', renderPeriod);
-    refresh.addEventListener('click', loadStats);
+    if (captureMode) {
+      exportButton.hidden = false;
+      document.querySelector('#capture-help').hidden = false;
+      exportButton.addEventListener('click', downloadSnapshots);
+    }
     renderPeriod();
     loadStats();
-    setInterval(() => {
-      if (!refresh.disabled && document.visibilityState === 'visible') loadStats();
-    }, hour);
   </script>
 </body>
 </html>

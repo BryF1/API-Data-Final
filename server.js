@@ -1,6 +1,3 @@
-// This browser key is public. Restrict it to your site's origin and YouTube Data API v3.
-const localApiKey = 'AIzaSyD6MI6H8_gGYNzD0rGbtZIr2pR6GI3AS5I';
-
 const trailerData = (() => {
   const videos = [
     { id: 'QdBZY2fkU-0', title: 'Trailer 1' },
@@ -9,8 +6,6 @@ const trailerData = (() => {
     { id: 'gmA6MrX81z4', title: 'Red Dead Redemption 2 Trailer' },
   ];
   const retention = 30 * 24 * 60 * 60 * 1000;
-  const storageKey = 'gta-vi-trailer-comparison:v1:' + location.pathname.replace(/index\.html$/, '');
-  let history = [];
 
   function retainDailySnapshots(snapshots) {
     const now = Date.now();
@@ -25,20 +20,16 @@ const trailerData = (() => {
     return [...byDay.values()].sort((a, b) => a.updatedAt - b.updatedAt);
   }
 
-  function updateHistory(snapshot) {
-    let stored = [];
+  function readBrowserHistory() {
+    const storageKey = 'gta-vi-trailer-comparison:v1:' + location.pathname.replace(/index\.html$/, '');
     try {
       const raw = JSON.parse(localStorage.getItem(storageKey));
-      if (Array.isArray(raw)) stored = raw;
+      if (!Array.isArray(raw)) return [];
+      const retained = retainDailySnapshots(raw);
+      if (retained.length !== raw.length) localStorage.setItem(storageKey, JSON.stringify(retained));
+      return retained;
     } catch {
-      // Private browsing settings can make local storage unavailable.
-    }
-    history = retainDailySnapshots([...stored, ...history, snapshot]);
-    try {
-      if (history.length) localStorage.setItem(storageKey, JSON.stringify(history));
-      else localStorage.removeItem(storageKey);
-    } catch {
-      // Keep snapshots in memory while this tab is open.
+      return [];
     }
   }
 
@@ -46,10 +37,10 @@ const trailerData = (() => {
     const reason = apiResponse?.error?.details?.find((item) => item?.reason)?.reason;
     const code = apiResponse?.error?.errors?.[0]?.reason;
     if (reason === 'API_KEY_HTTP_REFERRER_BLOCKED' || code === 'refererBlocked') {
-      return 'This website is blocked by the API key’s referrer settings. Check the allowed websites in Google Cloud.';
+      return 'The API key has a website referrer restriction. Use a key that allows requests from GitHub Actions.';
     }
     if (reason === 'API_KEY_INVALID' || code === 'keyInvalid') {
-      return 'The YouTube API key is invalid. Check the key in server.js.';
+      return 'The YouTube API key is invalid. Check the YOUTUBE_API_KEY repository secret.';
     }
     if (reason === 'SERVICE_DISABLED' || reason === 'API_KEY_SERVICE_BLOCKED' || code === 'accessNotConfigured') {
       return 'Enable YouTube Data API v3 in Google Cloud and allow the key to use it.';
@@ -63,10 +54,7 @@ const trailerData = (() => {
     return 'YouTube could not provide video statistics. Try again shortly.';
   }
 
-  async function fetchSnapshot() {
-    const key = localApiKey.trim();
-    if (!key) throw new Error('Set localApiKey in server.js to load YouTube statistics.');
-
+  async function fetchSnapshot(key) {
     const url = new URL('https://www.googleapis.com/youtube/v3/videos');
     url.search = new URLSearchParams({
       part: 'snippet,statistics',
@@ -77,6 +65,7 @@ const trailerData = (() => {
     const response = await fetch(url, {
       headers: { 'x-goog-api-key': key },
       signal: AbortSignal.timeout(10_000),
+      redirect: 'error',
     }).catch(() => {
       throw new Error('Could not reach YouTube. Check your connection and try again.');
     });
@@ -103,21 +92,32 @@ const trailerData = (() => {
     };
   }
 
-  async function getStats() {
-    let warning;
-    try {
-      updateHistory(await fetchSnapshot());
-    } catch (error) {
-      warning = error.message;
-      updateHistory();
-    }
-    const latest = history.at(-1);
+  function getStats({ capture = false } = {}) {
+    const published = globalThis.sharedTrailerSnapshots;
+    const shared = retainDailySnapshots(Array.isArray(published) ? published : []);
+    const snapshots = capture ? retainDailySnapshots([...shared, ...readBrowserHistory()]) : shared;
+    const latest = snapshots.at(-1);
     return {
       ...latest,
       videos: videos.map(trailer => latest?.videos.find(video => video.id === trailer.id) ?? trailer),
-      history, retention, warning,
+      history: snapshots, retention,
     };
   }
 
-  return { getStats };
+  function exportSnapshots(snapshots) {
+    const clean = retainDailySnapshots(snapshots).map(({ updatedAt, videos: entries }) => ({
+      updatedAt,
+      videos: videos.flatMap(({ id }) => {
+        const entry = entries.find(video => video.id === id);
+        if (!entry) return [];
+        const { publishedAt, views, comments, likes } = entry;
+        return [{ id, publishedAt, views, comments, likes }];
+      }),
+    }));
+    return 'globalThis.sharedTrailerSnapshots = ' + JSON.stringify(clean, null, 2) + ';\n';
+  }
+
+  return { getStats, exportSnapshots, fetchSnapshot };
 })();
+
+if (typeof module !== 'undefined') module.exports = trailerData;
