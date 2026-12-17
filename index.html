@@ -14,6 +14,7 @@
       --panel: #fffcff;
       --purple: #6040b5;
       --rose: #b83d6a;
+      --slate: #596684;
       --grid: #e8e2ec;
       --axis: #cfc4d7;
       --heading: "K2D", system-ui, sans-serif;
@@ -21,8 +22,10 @@
       color: var(--ink);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: linear-gradient(180deg, #6440a5, #b86c90 50.168%, #dfad87); }
-    main { width: min(100%, 1298px); margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 44px) clamp(56px, 9vw, 115px); }
+    body { margin: 0; background: linear-gradient(180deg, #57378e, #a05c78 50.168%, #bf9778); }
+    body:has(dialog[open]) { overflow: hidden; }
+    main { position: relative; isolation: isolate; width: min(100%, 1298px); margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 44px) clamp(56px, 9vw, 115px); }
+    main::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("./assets/GTA6.webp") center top / cover no-repeat; opacity: .25; pointer-events: none; }
     h1, h2, p, figure, dl, dd { margin: 0; }
     a { color: inherit; text-underline-offset: .18em; }
     :focus-visible { outline: 2px solid #573689; outline-offset: 3px; }
@@ -46,12 +49,13 @@
     .summary dl div { display: flex; flex-direction: column-reverse; gap: 2px; }
     .summary dt, .summary p { color: var(--muted); font-size: .8125rem; font-weight: 600; }
     .summary dd { font: 800 clamp(1.2rem, 2.55vw, 2rem)/1.1 var(--heading); letter-spacing: -.037em; font-variant-numeric: tabular-nums; }
-    .summary dd.series-a, .trailer.group-a a { color: var(--purple); }
-    .summary dd.series-b, .trailer.group-b a { color: var(--rose); }
+    .summary dd.series-a, .trailer.group-a button { color: var(--purple); }
+    .summary dd.series-b, .trailer.group-b button { color: var(--rose); }
     .trailer-links { display: grid; gap: 8px; }
     .trailer { display: grid; gap: 1px; border-left: 4px solid var(--purple); padding-left: 8px; font-size: .875rem; }
     .trailer.group-b { border-color: var(--rose); }
-    .trailer a { font: 800 .95rem/1.2 var(--heading); }
+    .video-trigger { color: inherit; background: transparent; border: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: .18em; font: inherit; cursor: pointer; }
+    .trailer .video-trigger { justify-self: start; font: 800 .95rem/1.2 var(--heading); }
     .chart-guide {
       display: grid;
       gap: 14px;
@@ -70,28 +74,52 @@
     .actions button:disabled { opacity: .68; cursor: wait; }
     .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
     .chart { min-width: 0; padding: 24px 26px 22px; }
-    .chart:last-child { grid-column: 1 / -1; }
+    .chart-grid > .chart:last-child { grid-column: 1 / -1; }
     .chart figcaption { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
     .chart h2 { font: 800 1.5625rem/1.28 var(--heading); letter-spacing: -.022em; }
     .legend { display: flex; flex-wrap: wrap; gap: 5px 15px; color: var(--muted); font: 800 .75rem/1.4 var(--heading); }
-    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--purple); }
-    .legend span + span::before { background: var(--rose); }
-    @media (min-width: 781px) { .chart:not(:last-child) figcaption { min-height: 53px; align-content: start; } }
+    .legend .video-trigger::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--purple); }
+    .legend .video-trigger:nth-child(2)::before { background: var(--rose); }
+    .legend .video-trigger:nth-child(3)::before { background: var(--slate); }
+    @media (min-width: 781px) { .chart-grid > .chart:not(:last-child) figcaption { min-height: 53px; align-content: start; } }
     .plot { height: 350px; position: relative; min-width: 0; }
     .plot svg, .plot .points { position: absolute; inset: 0; width: 100%; height: 100%; }
     .plot svg { pointer-events: none; }
     .plot text { font: 500 12px "Kantumruy Pro", system-ui, sans-serif; fill: var(--muted); }
     .gridline { stroke: var(--grid); }
     .baseline { stroke: var(--axis); }
-    .selection { fill: #f1ebf8; }
-    .bar-a { fill: var(--purple); }
-    .bar-b { fill: var(--rose); }
+    .selection { stroke: var(--axis); stroke-dasharray: 4 4; }
+    .trend { fill: none; stroke: var(--series-color); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .dot { fill: var(--series-color); stroke: var(--panel); stroke-width: 1.25; }
+    .chart-series-0 { --series-color: var(--purple); }
+    .chart-series-1 { --series-color: var(--rose); }
+    .chart-series-2 { --series-color: var(--slate); }
+    .chart-series-2 .trend { stroke-dasharray: 5 3; }
     .point { position: absolute; top: 24px; bottom: 36px; padding: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
     .point:hover { background: #6040b510; }
     .point:focus-visible { outline-offset: -2px; }
     .readout { min-height: 1.5em; color: var(--muted); font-size: .8125rem; }
     .readout strong { color: var(--ink); font-weight: 600; }
-    footer { margin-top: 20px; color: var(--ink); font-size: .875rem; }
+    .game-comparison { display: grid; gap: 16px; margin-top: clamp(24px, 4vw, 64px); }
+    .game-comparison > h2 { color: white; font: 800 clamp(1.65rem, 3vw, 2.25rem)/1.2 var(--heading); }
+    .comparison-caption, .comparison-source { color: var(--muted); font-size: .875rem; }
+    .comparison-source { margin-top: 10px; }
+    footer { margin-top: 20px; color: white; font-size: .875rem; }
+    .video-overlay {
+      position: fixed; inset: 0; width: min(calc(100% - 28px), 1159px); max-width: none;
+      max-height: calc(100% - 24px); margin: auto; overflow: auto; border: 0; border-radius: 20px;
+      padding: 48px 26px 21px;
+      background: linear-gradient(#0004, #0004), linear-gradient(#7248c4, #a363b1 51.442%, #fdc89e);
+    }
+    .video-overlay::backdrop { background: #00000045; }
+    .video-overlay .close-overlay {
+      position: absolute; top: 3px; left: 4px; display: grid; place-items: center; width: 44px; height: 44px;
+      border: 0; padding: 0; background: transparent; color: white; font: 400 20px/1 "Vina Sans", sans-serif; cursor: pointer;
+    }
+    .close-overlay > * { grid-area: 1 / 1; }
+    .close-overlay:focus-visible { outline-color: white; outline-offset: -2px; }
+    .video-overlay iframe { display: block; width: 100%; min-height: 200px; max-height: calc(100dvh - 94px); aspect-ratio: 16 / 9; border: 0; background: #000; }
+    @media (max-width: 580px) { .video-overlay { padding: 46px 12px 12px; } }
     @media (max-width: 1040px) { .summary article { padding: 20px 17px; } }
     @media (max-width: 780px) {
       .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -118,8 +146,8 @@
       <article>
         <h2>Trailers</h2>
         <div class="trailer-links">
-          <div class="trailer group-a"><a href="https://www.youtube.com/watch?v=QdBZY2fkU-0">Announcement Trailer</a><time id="release-a"></time></div>
-          <div class="trailer group-b"><a href="https://www.youtube.com/watch?v=rz1B4B2yBZY">Launch Trailer</a><time id="release-b"></time></div>
+          <div class="trailer group-a"><button class="video-trigger" data-video="QdBZY2fkU-0" type="button" aria-haspopup="dialog">Announcement Trailer</button><time id="release-a"></time></div>
+          <div class="trailer group-b"><button class="video-trigger" data-video="rz1B4B2yBZY" type="button" aria-haspopup="dialog">Launch Trailer</button><time id="release-b"></time></div>
         </div>
       </article>
       <article data-summary="views"><h2>Views</h2></article>
@@ -150,12 +178,24 @@
       <figure class="chart" data-chart="comments"></figure>
       <figure class="chart" data-chart="likes"></figure>
     </section>
+    <section class="game-comparison" aria-labelledby="other-games">
+      <h2 id="other-games">Other Rockstar Games</h2>
+      <figure class="chart" data-chart="views" data-comparison></figure>
+    </section>
     <footer>
       <p>Source: YouTube Data API. Each period shows the latest available cumulative snapshot per UTC bucket. Historical points come from captures in this browser and are retained for up to 30 days. <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
     </footer>
   </main>
+  <dialog class="video-overlay" id="video-overlay" aria-label="Trailer player">
+    <form method="dialog">
+      <button class="close-overlay" type="submit" aria-label="Close trailer player" autofocus>
+        <img src="./assets/overlay-close.svg" alt=""><span aria-hidden="true">X</span>
+      </button>
+    </form>
+    <div id="video-player"></div>
+  </dialog>
   <template id="chart-template">
-    <figcaption><h2></h2><div class="legend"><span>Announcement Trailer</span><span>Launch Trailer</span></div></figcaption>
+    <figcaption><div class="chart-title"><h2></h2></div><div class="legend"></div></figcaption>
     <div class="plot">
       <svg aria-hidden="true"></svg>
       <div class="points"></div>
@@ -169,6 +209,14 @@
       { id: 'QdBZY2fkU-0', name: 'Announcement Trailer', short: 'Trailer 1' },
       { id: 'rz1B4B2yBZY', name: 'Launch Trailer', short: 'Launch Trailer' },
     ];
+    const comparisonSeries = [
+      { id: series[0].id, name: 'Grand Theft Auto VI' },
+      { id: 'QkkoHAzjnUs', name: 'Grand Theft Auto V' },
+      { id: 'gmA6MrX81z4', name: 'Red Dead Redemption 2' },
+    ];
+    const overlay = document.querySelector('#video-overlay');
+    const player = document.querySelector('#video-player');
+    let opener;
     const period = document.querySelector('#period');
     const refresh = document.querySelector('#refresh');
     const statusMessage = document.querySelector('#status');
@@ -232,25 +280,30 @@
       return Math.max(4, multiple * step * 4);
     }
 
-    function snapshotLabel(snapshot, metric) {
-      return date.format(snapshot.updatedAt) + ' · ' + series.map(trailer => {
+    function snapshotLabel(snapshot, { metric, trailers }) {
+      return date.format(snapshot.updatedAt) + ' · ' + trailers.map(trailer => {
         const value = sampleCount(snapshot, trailer, metric);
         return trailer.name + ': ' + (value === null ? 'Unavailable' : count.format(value));
       }).join(' · ');
     }
 
     function drawChart(chart) {
-      const { plot, svg, metric, readout, buttons } = chart;
+      const { plot, svg, metric, readout, buttons, trailers } = chart;
       const width = plot.clientWidth || 320;
       const height = plot.clientHeight || 350;
       const left = 52;
       const right = width - 8;
       const top = 36;
       const bottom = height - 60;
-      const step = (right - left) / Math.max(1, snapshots.length);
-      const barWidth = Math.min(width > 640 ? 32 : 24, step * .36);
+      const first = snapshots[0]?.updatedAt;
+      const latest = snapshots.at(-1)?.updatedAt;
+      const positions = snapshots.map(snapshot => {
+        if (first === latest) return (left + right) / 2;
+        const fraction = (snapshot.updatedAt - first) / (latest - first);
+        return left + 15 + fraction * (right - left - 30);
+      });
       const topValue = scaleTop(Math.max(0, ...snapshots.flatMap(snapshot =>
-        series.map(trailer => sampleCount(snapshot, trailer, metric) ?? 0)
+        trailers.map(trailer => sampleCount(snapshot, trailer, metric) ?? 0)
       )));
       const y = value => bottom - (bottom - top) * value / topValue;
       const lines = [0, 1, 2, 3, 4].map(tick => {
@@ -260,36 +313,48 @@
           '" x2="' + right + '" y2="' + yy + '"/><text text-anchor="end" x="' + (left - 9) +
           '" y="' + (yy + 4) + '">' + compact.format(value) + '</text>';
       }).join('');
-      const labelStep = Math.max(1, Math.ceil(54 / step));
-      const bars = snapshots.map((snapshot, index) => {
-        const x = left + (index + .5) * step;
-        const active = snapshot === selected;
-        const highlight = active ? '<rect class="selection" x="' + (left + index * step) + '" y="' +
-          top + '" width="' + step + '" height="' + (bottom - top) + '" rx="4"/>' : '';
-        const marks = series.map((trailer, trailerIndex) => {
+      const selectedX = positions[snapshots.indexOf(selected)];
+      const guide = selectedX === undefined ? '' : '<line class="selection" x1="' + selectedX +
+        '" x2="' + selectedX + '" y1="' + top + '" y2="' + bottom + '"/>';
+      let lastTick = -Infinity;
+      const labels = snapshots.map((snapshot, index) => {
+        const x = positions[index];
+        if (index !== snapshots.length - 1 && (x - lastTick < 58 || positions.at(-1) - x < 58)) return '';
+        lastTick = x;
+        return '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + tickText(snapshot) + '</text>';
+      }).join('');
+      const trends = trailers.map((trailer, trailerIndex) => {
+        let path = '';
+        let dots = '';
+        let connected = false;
+        snapshots.forEach((snapshot, index) => {
           const value = sampleCount(snapshot, trailer, metric);
-          if (value === null) return '';
-          const bx = x + (trailerIndex ? 2 : -barWidth - 2);
-          return '<rect class="bar-' + (trailerIndex ? 'b' : 'a') + '" x="' + bx + '" y="' +
-            Math.min(y(value), bottom - 2) + '" width="' + barWidth + '" height="' +
-            Math.max(2, bottom - y(value)) + '" rx="' + Math.min(4, barWidth / 4) + '"/>';
-        }).join('');
-        const label = index % labelStep === 0 && index < snapshots.length - labelStep ||
-          index === snapshots.length - 1;
-        return highlight + marks + (label ? '<text x="' + x + '" y="' + (bottom + 23) +
-          '" text-anchor="' + (step < 55 && index === snapshots.length - 1 ? 'end' : 'middle') + '">' + tickText(snapshot) + '</text>' : '');
+          if (value === null) {
+            connected = false;
+            return;
+          }
+          const x = positions[index], yy = y(value);
+          path += (connected ? 'L' : 'M') + x + ' ' + yy + ' ';
+          connected = true;
+          dots += '<circle class="dot" cx="' + x + '" cy="' + yy +
+            '" r="' + (snapshot === selected ? 5 : 3.5) + '"/>';
+        });
+        return '<g class="chart-series-' + trailerIndex + '"><path class="trend" d="' + path + '"/>' + dots + '</g>';
       }).join('');
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      svg.innerHTML = '<text x="0" y="13">' + metrics[metric] + '</text>' + lines + bars +
+      svg.innerHTML = '<text x="0" y="13">' + metrics[metric] + '</text>' + lines + guide + trends + labels +
         '<text x="' + ((left + right) / 2) + '" y="' + (height - 8) +
         '" text-anchor="middle">Date (UTC)</text>';
       buttons.forEach((button, index) => {
-        button.style.left = (left + index * step) + 'px';
-        button.style.width = step + 'px';
+        const x = positions[index];
+        const from = index === 0 ? left : (positions[index - 1] + x) / 2;
+        const to = index === positions.length - 1 ? right : (x + positions[index + 1]) / 2;
+        button.style.left = from + 'px';
+        button.style.width = (to - from) + 'px';
         button.setAttribute('aria-pressed', String(snapshots[index] === selected));
       });
-      const hasData = snapshots.some(snapshot => series.some(trailer => sampleCount(snapshot, trailer, metric) !== null));
-      const detail = hasData ? snapshotLabel(selected, metric)
+      const hasData = snapshots.some(snapshot => trailers.some(trailer => sampleCount(snapshot, trailer, metric) !== null));
+      const detail = hasData ? snapshotLabel(selected, chart)
         : 'No ' + metric + ' snapshots available for this period.';
       if (readout.textContent !== detail) readout.textContent = detail;
     }
@@ -308,11 +373,33 @@
 
     const charts = [...document.querySelectorAll('[data-chart]')].map(panel => {
       const metric = panel.dataset.chart;
+      const comparison = panel.hasAttribute('data-comparison');
+      const trailers = comparison ? comparisonSeries : series;
       panel.append(template.content.cloneNode(true));
-      panel.querySelector('h2').textContent = 'Cumulative ' + metric;
+      panel.querySelector('h2').textContent = comparison ? 'Announcement trailer views on YouTube' : 'Cumulative ' + metric;
+      const legend = panel.querySelector('.legend');
+      for (const trailer of trailers) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'video-trigger';
+        button.dataset.video = trailer.id;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.textContent = trailer.name;
+        legend.append(button);
+      }
+      if (comparison) {
+        const caption = document.createElement('p');
+        caption.className = 'comparison-caption';
+        caption.textContent = 'Lifetime view counts for each game’s first official trailer.';
+        panel.querySelector('.chart-title').append(caption);
+        const source = document.createElement('p');
+        source.className = 'comparison-source';
+        source.textContent = 'Totals reflect different times since upload. Points appear as this browser captures each trailer’s views.';
+        panel.append(source);
+      }
       const plot = panel.querySelector('.plot');
       const chart = {
-        metric, plot, svg: plot.querySelector('svg'), points: plot.querySelector('.points'),
+        metric, trailers, plot, svg: plot.querySelector('svg'), points: plot.querySelector('.points'),
         readout: panel.querySelector('.readout'), buttons: [],
       };
       new ResizeObserver(() => drawChart(chart)).observe(plot);
@@ -328,7 +415,9 @@
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'point';
-          button.setAttribute('aria-label', metrics[chart.metric] + ' · ' + snapshotLabel(snapshot, chart.metric));
+          const label = metrics[chart.metric] + ' · ' + snapshotLabel(snapshot, chart);
+          button.setAttribute('aria-label', label);
+          button.title = label;
           button.addEventListener('click', () => {
             selected = snapshots[index];
             renderSelection();
@@ -368,6 +457,32 @@
         refresh.disabled = false;
       }
     }
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('button[data-video]');
+      if (!trigger) return;
+      opener = trigger;
+      const title = trigger.textContent.trim();
+      const iframe = document.createElement('iframe');
+      iframe.title = title + ' on YouTube';
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(trigger.dataset.video) + '?autoplay=1&playsinline=1';
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      overlay.setAttribute('aria-label', title + ' player');
+      overlay.showModal();
+      player.replaceChildren(iframe);
+    });
+    overlay.addEventListener('click', event => {
+      if (event.target !== overlay) return;
+      const box = overlay.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) overlay.close();
+    });
+    overlay.addEventListener('close', () => {
+      player.replaceChildren();
+      opener?.focus();
+    });
 
     period.addEventListener('change', renderPeriod);
     refresh.addEventListener('click', loadStats);

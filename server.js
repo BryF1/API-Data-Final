@@ -5,6 +5,8 @@ const trailerData = (() => {
   const videos = [
     { id: 'QdBZY2fkU-0', title: 'Trailer 1' },
     { id: 'rz1B4B2yBZY', title: 'Launch Trailer' },
+    { id: 'QkkoHAzjnUs', title: 'Grand Theft Auto V Trailer' },
+    { id: 'gmA6MrX81z4', title: 'Red Dead Redemption 2 Trailer' },
   ];
   const retention = 30 * 24 * 60 * 60 * 1000;
   const storageKey = 'gta-vi-trailer-comparison:v1:' + location.pathname.replace(/index\.html$/, '');
@@ -109,7 +111,12 @@ const trailerData = (() => {
       warning = error.message;
       updateHistory();
     }
-    return { videos, ...history.at(-1), history, retention, warning };
+    const latest = history.at(-1);
+    return {
+      ...latest,
+      videos: videos.map(trailer => latest?.videos.find(video => video.id === trailer.id) ?? trailer),
+      history, retention, warning,
+    };
   }
 
   return { getStats };
