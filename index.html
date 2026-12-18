@@ -78,7 +78,8 @@
     .legend .video-trigger:nth-child(2)::before { background: var(--rose); }
     .legend .video-trigger:nth-child(3)::before { background: var(--slate); }
     @media (min-width: 781px) { .chart-grid > .chart:not(:last-child) figcaption { min-height: 53px; align-content: start; } }
-    .plot { height: 350px; position: relative; min-width: 0; }
+    .plot { height: 216px; position: relative; min-width: 0; }
+    .game-comparison .plot { height: 258px; }
     .plot svg, .plot .points { position: absolute; inset: 0; width: 100%; height: 100%; }
     .plot svg { pointer-events: none; }
     .plot text { font: 500 12px "Kantumruy Pro", system-ui, sans-serif; fill: var(--muted); }
@@ -89,7 +90,7 @@
     .chart-series-0 { --series-color: var(--purple); }
     .chart-series-1 { --series-color: var(--rose); }
     .chart-series-2 { --series-color: var(--slate); }
-    .point { position: absolute; top: 24px; bottom: 36px; padding: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+    .point { position: absolute; left: 0; right: 0; padding: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
     .point:hover { background: #6040b510; }
     .point:focus-visible { outline-offset: -2px; }
     .readout { min-height: 1.5em; color: var(--muted); font-size: .8125rem; }
@@ -131,7 +132,8 @@
       .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .chart-grid { grid-template-columns: 1fr; }
       .chart { padding: 19px 16px 16px; }
-      .plot { height: 270px; }
+      .plot { height: 190px; }
+      .game-comparison .plot { height: 224px; }
     }
     @media (max-width: 400px) {
       .summary, .chart-grid { gap: 12px; }
@@ -245,38 +247,38 @@
     function drawChart(chart) {
       const { plot, svg, metric, readout, buttons, trailers, selected } = chart;
       const width = plot.clientWidth || 320;
-      const height = plot.clientHeight || 350;
-      const left = 52;
-      const right = width - 12;
-      const top = 36;
-      const bottom = height - 44;
-      const column = (right - left) / trailers.length;
+      const height = plot.clientHeight || 216;
+      const left = 100;
+      const right = width - 24;
+      const top = 30;
+      const bottom = height - 36;
+      const rowHeight = (bottom - top) / trailers.length;
       const values = trailers.map(trailer => videoCount(trailer, metric));
       const topValue = scaleTop(Math.max(0, ...values));
-      const y = value => bottom - (bottom - top) * value / topValue;
-      const lines = [0, 1, 2, 3, 4].map(tick => {
+      const x = value => left + (right - left) * value / topValue;
+      const grid = [0, 1, 2, 3, 4].map(tick => {
         const value = topValue * tick / 4;
-        const yy = y(value);
-        return '<line class="' + (tick ? 'gridline' : 'baseline') + '" x1="' + left + '" y1="' + yy +
-          '" x2="' + right + '" y2="' + yy + '"/><text text-anchor="end" x="' + (left - 9) +
-          '" y="' + (yy + 4) + '">' + compact.format(value) + '</text>';
+        const xx = x(value);
+        return '<line class="' + (tick ? 'gridline' : 'baseline') + '" x1="' + xx + '" y1="' + top +
+          '" x2="' + xx + '" y2="' + bottom + '"/><text text-anchor="middle" x="' + xx +
+          '" y="' + (bottom + 21) + '">' + compact.format(value) + '</text>';
       }).join('');
       const marks = trailers.map((trailer, index) => {
-        const x = left + (index + .5) * column;
-        const yy = y(values[index]);
-        const label = '<text x="' + x + '" y="' + (bottom + 23) + '" text-anchor="middle">' + trailer.short + '</text>';
+        const y = top + (index + .5) * rowHeight;
+        const label = '<text x="' + (left - 10) + '" y="' + (y + 4) + '" text-anchor="end">' + trailer.short + '</text>';
         if (values[index] === null) return label;
-        return '<g class="chart-series-' + index + '"><line class="stem" x1="' + x + '" x2="' + x +
-          '" y1="' + bottom + '" y2="' + yy + '"/><circle class="dot" cx="' + x + '" cy="' + yy +
-          '" r="' + (selected === index ? 7 : 5) + '"/></g>' + label;
+        const xx = x(values[index]);
+        return label + '<g class="chart-series-' + index + '"><line class="stem" x1="' + left + '" x2="' + xx +
+          '" y1="' + y + '" y2="' + y + '"/><circle class="dot" cx="' + xx + '" cy="' + y +
+          '" r="' + (selected === index ? 7 : 5) + '"/></g>';
       }).join('');
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      svg.innerHTML = '<text x="0" y="13">' + metrics[metric] + '</text>' + lines + marks;
+      svg.innerHTML = '<text x="' + left + '" y="15">' + metrics[metric] + '</text>' + grid + marks;
       const labels = trailers.map((trailer, index) => trailer.name + ': ' +
         (values[index] === null ? 'Unavailable' : count.format(values[index])));
       buttons.forEach((button, index) => {
-        button.style.left = (left + index * column) + 'px';
-        button.style.width = column + 'px';
+        button.style.top = (top + index * rowHeight) + 'px';
+        button.style.height = rowHeight + 'px';
         button.title = labels[index];
         button.setAttribute('aria-label', metrics[metric] + ' · ' + labels[index]);
         button.setAttribute('aria-pressed', String(selected === index));
