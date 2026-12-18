@@ -15,6 +15,7 @@
       --purple: #6040b5;
       --rose: #b83d6a;
       --slate: #596684;
+      --teal: #14776c;
       --grid: #e8e2ec;
       --axis: #cfc4d7;
       --heading: "K2D", system-ui, sans-serif;
@@ -77,9 +78,10 @@
     .legend .video-trigger::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--purple); }
     .legend .video-trigger:nth-child(2)::before { background: var(--rose); }
     .legend .video-trigger:nth-child(3)::before { background: var(--slate); }
+    .legend .video-trigger:nth-child(4)::before { background: var(--teal); }
     @media (min-width: 781px) { .chart-grid > .chart:not(:last-child) figcaption { min-height: 53px; align-content: start; } }
     .plot { height: 216px; position: relative; min-width: 0; }
-    .game-comparison .plot { height: 258px; }
+    .game-comparison .plot { height: 294px; }
     .plot svg, .plot .points { position: absolute; inset: 0; width: 100%; height: 100%; }
     .plot svg { pointer-events: none; }
     .plot text { font: 500 12px "Kantumruy Pro", system-ui, sans-serif; fill: var(--muted); }
@@ -90,6 +92,7 @@
     .chart-series-0 { --series-color: var(--purple); }
     .chart-series-1 { --series-color: var(--rose); }
     .chart-series-2 { --series-color: var(--slate); }
+    .chart-series-3 { --series-color: var(--teal); }
     .point { position: absolute; left: 0; right: 0; padding: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
     .point:hover { background: #6040b510; }
     .point:focus-visible { outline-offset: -2px; }
@@ -133,7 +136,7 @@
       .chart-grid { grid-template-columns: 1fr; }
       .chart { padding: 19px 16px 16px; }
       .plot { height: 190px; }
-      .game-comparison .plot { height: 224px; }
+      .game-comparison .plot { height: 258px; }
     }
     @media (max-width: 400px) {
       .summary, .chart-grid { gap: 12px; }
@@ -210,6 +213,7 @@
       { id: series[0].id, name: 'Grand Theft Auto VI', short: 'GTA VI' },
       { id: 'QkkoHAzjnUs', name: 'Grand Theft Auto V', short: 'GTA V' },
       { id: 'gmA6MrX81z4', name: 'Red Dead Redemption 2', short: 'RDR2' },
+      { id: 'M80K51DosFo', name: 'Grand Theft Auto IV', short: 'GTA IV' },
     ];
     const overlay = document.querySelector('#video-overlay');
     const player = document.querySelector('#video-player');

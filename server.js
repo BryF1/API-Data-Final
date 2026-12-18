@@ -7,6 +7,7 @@ const trailerData = (() => {
     { id: 'rz1B4B2yBZY', title: 'Launch Trailer' },
     { id: 'QkkoHAzjnUs', title: 'Grand Theft Auto V Trailer' },
     { id: 'gmA6MrX81z4', title: 'Red Dead Redemption 2 Trailer' },
+    { id: 'M80K51DosFo', title: 'Grand Theft Auto IV Trailer 1' },
   ];
 
   function apiError(status, apiResponse) {
