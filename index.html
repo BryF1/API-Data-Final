@@ -254,8 +254,8 @@
       const height = plot.clientHeight || 216;
       const left = 100;
       const right = width - 24;
-      const top = 30;
-      const bottom = height - 36;
+      const top = 12;
+      const bottom = height - 54;
       const rowHeight = (bottom - top) / trailers.length;
       const values = trailers.map(trailer => videoCount(trailer, metric));
       const topValue = scaleTop(Math.max(0, ...values));
@@ -277,7 +277,8 @@
           '" r="' + (selected === index ? 7 : 5) + '"/></g>';
       }).join('');
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      svg.innerHTML = '<text x="' + left + '" y="15">' + metrics[metric] + '</text>' + grid + marks;
+      svg.innerHTML = grid + marks + '<text x="' + ((left + right) / 2) +
+        '" y="' + (height - 11) + '" text-anchor="middle">' + metrics[metric] + '</text>';
       const labels = trailers.map((trailer, index) => trailer.name + ': ' +
         (values[index] === null ? 'Unavailable' : count.format(values[index])));
       buttons.forEach((button, index) => {
